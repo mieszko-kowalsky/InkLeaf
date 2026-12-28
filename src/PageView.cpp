@@ -11,6 +11,47 @@
 
 const uint32 kMsgPageChanged = 'pgch';
 
+static BString
+StripStyleBytes(const BString& s)
+{
+	BString out;
+	for (int32 k = 0; k < s.Length(); ++k) {
+		unsigned char c = static_cast<unsigned char>(s[k]);
+		if (c >= 0x02 && c <= 0x07)
+			continue;
+		out.Append(s[k], 1);
+	}
+	return out;
+}
+
+static float
+DrawStyledRun(BView* v, const BString& s, float x, float y, const BFont& reg,
+	const BFont& ita, const BFont& bld, const BFont& hdg, uint8& state)
+{
+	BString run;
+	auto flush = [&]() {
+		if (run.Length() == 0) return;
+		const BFont& fn = (state & 4) ? hdg : ((state & 2) ? bld : ((state & 1) ? ita : reg));
+		v->SetFont(&fn);
+		v->DrawString(run.String(), BPoint(x, y));
+		x += fn.StringWidth(run.String());
+		run = "";
+	};
+	for (int32 k = 0; k < s.Length(); ++k) {
+		unsigned char c = static_cast<unsigned char>(s[k]);
+		if (c == 0x02) { flush(); state |= 1; }
+		else if (c == 0x03) { flush(); state &= ~1; }
+		else if (c == 0x04) { flush(); state |= 2; }
+		else if (c == 0x05) { flush(); state &= ~2; }
+		else if (c == 0x06) { flush(); state |= 4; }
+		else if (c == 0x07) { flush(); state &= ~4; }
+		else run.Append(s[k], 1);
+	}
+	flush();
+	return x;
+}
+
+
 static bool
 IsPolishVowel(const BString& ch)
 {
@@ -63,8 +104,7 @@ PageView::PageView(const char* name)
 	fLastHeight(0)
 {
 	fBodyFont = *be_plain_font;
-	fBodyFont.SetFamilyAndStyle("Noto Serif", "Regular");
-	fBodyFont.SetSize(fFontSize);
+	_SyncFonts();
 	fMetaFont = *be_plain_font;
 	fMetaFont.SetSize(11.0f);
 }
@@ -72,6 +112,20 @@ PageView::PageView(const char* name)
 PageView::~PageView()
 {
 	for (BBitmap* bm : fBitmaps) delete bm;
+}
+
+
+void
+PageView::_SyncFonts()
+{
+	fBodyFont.SetFamilyAndStyle("Noto Serif", "Regular");
+	fBodyFont.SetSize(fFontSize);
+	fItalicFont = fBodyFont;
+	fItalicFont.SetFace(B_ITALIC_FACE);
+	fBoldFont = fBodyFont;
+	fBoldFont.SetFace(B_BOLD_FACE);
+	fHeadingFont = fBoldFont;
+	fHeadingFont.SetSize(fFontSize + 3.0f);
 }
 
 void
@@ -208,7 +262,7 @@ PageView::_Paginate()
 				if (cand.Length() > 0)
 					cand << " ";
 				cand << word;
-				if (current.Length() > 0 && fBodyFont.StringWidth(cand.String()) > maxW) {
+				if (current.Length() > 0 && fBodyFont.StringWidth(StripStyleBytes(cand).String()) > maxW) {
 					float used = fBodyFont.StringWidth(current.String())
 						+ fBodyFont.StringWidth(" ");
 					BString head, tail;
@@ -302,7 +356,7 @@ PageView::AdjustFontSize(float delta)
 	if (next < 11.0f || next > 24.0f)
 		return;
 	fFontSize = next;
-	fBodyFont.SetSize(fFontSize);
+	_SyncFonts();
 	_Paginate();
 	Invalidate();
 	_NotifyPageChanged();
@@ -438,18 +492,19 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 			}
 			float wordsW = 0.0f;
 			for (const BString& w : words)
-				wordsW += fBodyFont.StringWidth(w.String());
+				wordsW += fBodyFont.StringWidth(StripStyleBytes(w).String());
 			float extra = textRect.Width() - wordsW;
 			if (justify && words.size() > 1 && extra > 0.0f
 				&& extra < textRect.Width() * 0.35f) {
 				float gap = extra / static_cast<float>(words.size() - 1);
 				float x = textRect.left;
+				uint8 st = 0;
 				for (const BString& w : words) {
-					DrawString(w.String(), BPoint(x, y));
-					x += fBodyFont.StringWidth(w.String()) + gap;
+					x = DrawStyledRun(this, w, x, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st) + gap;
 				}
 			} else {
-				DrawString(fLines[i].String(), BPoint(textRect.left, y));
+				uint8 st = 0;
+				DrawStyledRun(this, fLines[i], textRect.left, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st);
 			}
 		}
 		y += lineStep;
@@ -489,7 +544,7 @@ PageView::SetFontSize(float size)
 	if (size < 11.0f || size > 24.0f)
 		return;
 	fFontSize = size;
-	fBodyFont.SetSize(fFontSize);
+	_SyncFonts();
 	_Paginate();
 	Invalidate();
 	_NotifyPageChanged();

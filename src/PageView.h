@@ -53,12 +53,16 @@ private:
 	void _DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 		bool isSpread);
 	void _Paginate();
+	void _SyncFonts();
 	void _NotifyPageChanged();
 
 	BString fBookTitle;
 	BString fChapterTitle;
 	BString fText;
 	BFont fBodyFont;
+	BFont fItalicFont;
+	BFont fBoldFont;
+	BFont fHeadingFont;
 	BFont fMetaFont;
 	float fFontSize;
 	bool fSpreadEnabled;

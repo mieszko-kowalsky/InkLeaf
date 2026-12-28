@@ -17,6 +17,25 @@
 
 namespace {
 
+const char*
+InlineStyleOpen(const std::string& tag)
+{
+	if (tag == "em" || tag == "i") return "\x02";
+	if (tag == "strong" || tag == "b") return "\x04";
+	if (tag == "h1" || tag == "h2" || tag == "h3") return "\x06";
+	return "";
+}
+
+const char*
+InlineStyleClose(const std::string& tag)
+{
+	if (tag == "em" || tag == "i") return "\x03";
+	if (tag == "strong" || tag == "b") return "\x05";
+	if (tag == "h1" || tag == "h2" || tag == "h3") return "\x07";
+	return "";
+}
+
+
 bool
 ReadZipEntry(zip_t* archive, const std::string& entryPath, std::string& out)
 {
@@ -204,7 +223,9 @@ ExtractMedia(xmlNode* node, zip_t* z, const std::string& baseDir,
 				continue;
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
+			if (body) out += InlineStyleOpen(tag);
 			ExtractMedia(c->children, z, baseDir, out, outImages, body);
+			if (body) out += InlineStyleClose(tag);
 						if (body && (tag == "td" || tag == "th")) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				out += "\t";
@@ -281,7 +302,9 @@ ExtractMobiMedia(xmlNode* node, const std::vector<BookImage>& allImages,
 				continue;
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
+			if (body) out += InlineStyleOpen(tag);
 			ExtractMobiMedia(c->children, allImages, out, outImages, body);
+			if (body) out += InlineStyleClose(tag);
 						if (body && (tag == "td" || tag == "th")) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				out += "\t";
@@ -331,6 +354,7 @@ ExtractMobiContent(const std::string& html,
 	xmlFreeDoc(doc);
 	return Trim(out);
 }
+
 
 } // namespace
 
