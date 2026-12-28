@@ -142,6 +142,8 @@ PageView::PageView(const char* name)
 	fMarginX(38.0f),
 	fSpreadEnabled(true),
 	fShowExitCorner(false),
+	fBookmarkedLeft(false),
+	fBookmarkedRight(false),
 	fTheme(PaperTheme::kCream),
 	fTotalPages(1),
 	fCurrentPage(0),
@@ -473,6 +475,19 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 		FillRect(BRect(sheet.left + 1, sheet.top + 1, sheet.left + 9, sheet.bottom - 1));
 	if (pageIndex >= fTotalPages)
 		return;
+	bool marked = isLeft ? fBookmarkedLeft : fBookmarkedRight;
+	if (marked) {
+		float rx = sheet.right - 28.0f;
+		BPoint pts[5] = {
+			BPoint(rx, sheet.top + 1.0f),
+			BPoint(rx + 14.0f, sheet.top + 1.0f),
+			BPoint(rx + 14.0f, sheet.top + 30.0f),
+			BPoint(rx + 7.0f, sheet.top + 23.0f),
+			BPoint(rx, sheet.top + 30.0f)
+		};
+		SetHighColor(156, 61, 46);
+		FillPolygon(pts, 5);
+	}
 	SetLowColor(paper);
 	SetFont(&fMetaFont);
 	SetHighColor(meta);
@@ -783,5 +798,15 @@ void
 PageView::SetShowExitCorner(bool show)
 {
 	fShowExitCorner = show;
+	Invalidate();
+}
+
+void
+PageView::SetBookmarked(bool leftPage, bool rightPage)
+{
+	if (fBookmarkedLeft == leftPage && fBookmarkedRight == rightPage)
+		return;
+	fBookmarkedLeft = leftPage;
+	fBookmarkedRight = rightPage;
 	Invalidate();
 }

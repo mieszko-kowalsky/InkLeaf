@@ -53,6 +53,7 @@ private:
 	void _LoadSettings();
 	void _SaveSettings();
 	void _FindNext();
+	void _SyncBookmarkVisual();
 	void _ToggleBookmark();
 	void _JumpNextBookmark();
 	void _ToggleFocusMode();
@@ -72,6 +73,7 @@ private:
 	PageView* fPageView;
 	IconButton* fTocButton;
 	IconButton* fSpreadButton;
+	IconButton* fBookmarkButton;
 	IconButton* fPrevButton;
 	IconButton* fNextButton;
 	BStringView* fPageLabel;

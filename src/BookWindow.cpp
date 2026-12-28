@@ -94,7 +94,7 @@ BookWindow::BookWindow()
 	BWindow(BRect(80, 60, 1140, 760), "InkLeaf", B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS),
 	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fTocView(NULL), fPageView(NULL),
-	fTocButton(NULL), fSpreadButton(NULL), fPrevButton(NULL),
+	fTocButton(NULL), fSpreadButton(NULL), fBookmarkButton(NULL), fPrevButton(NULL),
 	fNextButton(NULL), fPageLabel(NULL), fPageSlider(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
 	fCurrentChapter(-1), fPendingPage(0)
 {
@@ -186,8 +186,8 @@ BookWindow::_BuildUI()
 		.AddStrut(8).Add(fontDownBtn).Add(fontUpBtn).Add(themeBtn).AddStrut(8)
 		.Add(new IconButton("findBtn", InkIcon::kSearch,
 			TipWithKey("Szukaj w książce", "Find in Book", "F").String(), new BMessage(kMsgToggleFind)))
-		.Add(new IconButton("bmkBtn", InkIcon::kBookmark,
-			TipWithKey("Dodaj / usuń zakładkę", "Toggle Bookmark", "B").String(), new BMessage(kMsgToggleBookmark)))
+		.Add((fBookmarkButton = new IconButton("bmkBtn", InkIcon::kBookmark,
+			TipWithKey("Dodaj / usuń zakładkę", "Toggle Bookmark", "B").String(), new BMessage(kMsgToggleBookmark))))
 		.Add(new IconButton("bmkNextBtn", InkIcon::kBookmarkNext,
 			TipWithKey("Następna zakładka", "Next Bookmark", "G").String(), new BMessage(kMsgNextBookmark)))
 		.Add(new IconButton("focusBtn", InkIcon::kFocus,
@@ -610,6 +610,7 @@ BookWindow::_UpdatePageBar()
 		label.SetToFormat(Tr("Strona %d / %d", "Page %d / %d"), (int)cur, (int)total);
 	}
 	fPageLabel->SetText(label.String());
+	_SyncBookmarkVisual();
 	if (fPageSlider != NULL) {
 		int32 minV = 0, maxV = 0;
 		fPageSlider->GetLimits(&minV, &maxV);
@@ -769,6 +770,49 @@ BookWindow::_FindNext()
 	}
 }
 
+
+static BString
+ReadBookmarksAttr(const char* path)
+{
+	BNode node(path);
+	if (node.InitCheck() != B_OK)
+		return BString();
+	char buf[4096];
+	std::memset(buf, 0, sizeof(buf));
+	ssize_t n = node.ReadAttr("InkLeaf:bookmarks", B_STRING_TYPE, 0, buf, sizeof(buf) - 1);
+	return n > 0 ? BString(buf, static_cast<int32>(n)) : BString();
+}
+
+static void
+WriteBookmarksAttr(const char* path, const BString& val)
+{
+	BNode node(path);
+	if (node.InitCheck() == B_OK)
+		node.WriteAttr("InkLeaf:bookmarks", B_STRING_TYPE, 0,
+			val.String(), static_cast<size_t>(val.Length() + 1));
+}
+
+void
+BookWindow::_SyncBookmarkVisual()
+{
+	if (fCurrentPath.IsEmpty() || fCurrentChapter < 0) {
+		fPageView->SetBookmarked(false, false);
+		if (fBookmarkButton != NULL) fBookmarkButton->SetActive(false);
+		return;
+	}
+	BString raw = ReadBookmarksAttr(fCurrentPath.String());
+	BString padded(",");
+	padded << raw << ",";
+	BString kLeft, kRight;
+	kLeft.SetToFormat(",%d:%d,", (int)fCurrentChapter, (int)fPageView->CurrentPage());
+	kRight.SetToFormat(",%d:%d,", (int)fCurrentChapter, (int)(fPageView->CurrentPage() + 1));
+	bool hasL = padded.FindFirst(kLeft) != B_ERROR;
+	bool hasR = fPageView->SpreadEnabled() && padded.FindFirst(kRight) != B_ERROR;
+	fPageView->SetBookmarked(hasL, hasR);
+	if (fBookmarkButton != NULL)
+		fBookmarkButton->SetActive(hasL || hasR);
+}
+
 void
 BookWindow::_ToggleBookmark()
 {
@@ -778,7 +822,7 @@ BookWindow::_ToggleBookmark()
 	if (node.InitCheck() != B_OK)
 		return;
 	BString raw;
-	node.ReadAttrString("InkLeaf:bookmarks", &raw);
+	raw = ReadBookmarksAttr(fCurrentPath.String());
 	BString key;
 	key.SetToFormat("%d:%d", (int)fCurrentChapter, (int)fPageView->CurrentPage());
 	BString updated;
@@ -799,8 +843,8 @@ BookWindow::_ToggleBookmark()
 		if (updated.Length() > 0) updated << ",";
 		updated << key;
 	}
-	node.WriteAttrString("InkLeaf:bookmarks", &updated);
-	fPageLabel->SetText(removed ? Tr("Usunięto zakładkę", "Bookmark removed") : Tr("Dodano zakładkę", "Bookmark added"));
+	WriteBookmarksAttr(fCurrentPath.String(), updated);
+	_SyncBookmarkVisual();
 }
 
 void

@@ -50,6 +50,7 @@ public:
 	void GoToPage(int32 page);
 	void SetHighlight(const char* needle);
 	void SetShowExitCorner(bool show);
+	void SetBookmarked(bool leftPage, bool rightPage = false);
 	float FontSize() const { return fFontSize; }
 	PaperTheme Theme() const { return fTheme; }
 
@@ -81,6 +82,8 @@ private:
 	float fMarginX;
 	bool fSpreadEnabled;
 	bool fShowExitCorner;
+	bool fBookmarkedLeft;
+	bool fBookmarkedRight;
 	PaperTheme fTheme;
 	std::vector<BString> fLines;
 	std::vector<int32> fLinePage;
