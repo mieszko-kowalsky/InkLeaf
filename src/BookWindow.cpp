@@ -2,6 +2,7 @@
 #include "BookWindow.h"
 #include "SettingsWindow.h"
 #include "LibraryWindow.h"
+#include "BookmarksWindow.h"
 #include "AppLocale.h"
 
 #include <Alert.h>
@@ -153,6 +154,8 @@ BookWindow::_BuildUI()
 		new BMessage(kMsgToggleBookmark), 'B'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Następna zakładka", "Next Bookmark"), InkIcon::kBookmarkNext,
 		new BMessage(kMsgNextBookmark), 'G'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Lista zakładek…", "Bookmarks…"), InkIcon::kBookmark,
+		new BMessage('obmk'), 'U'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Tryb skupienia", "Focus Mode"), InkIcon::kFocus,
 		new BMessage(kMsgToggleFocus), B_RETURN));
 	menuBar->AddItem(viewMenu);
@@ -472,6 +475,24 @@ BookWindow::MessageReceived(BMessage* message)
 		}
 		case kMsgDoFind: _FindNext(); break;
 		case kMsgToggleBookmark: _ToggleBookmark(); break;
+		case 'obmk':
+			if (!fCurrentPath.IsEmpty())
+				(new BookmarksWindow(BMessenger(this), fCurrentPath.String(),
+					fCurrentBook))->Show();
+			break;
+		case kMsgJumpBookmark:
+		{
+			int32 ch = 0, pg = 0;
+			if (message->FindInt32("chapter", &ch) == B_OK
+				&& message->FindInt32("page", &pg) == B_OK
+				&& ch >= 0 && static_cast<size_t>(ch) < fCurrentBook.chapters.size()) {
+				fNavHistory.push_back({fCurrentChapter, fPageView->CurrentPage()});
+				fPendingPage = pg;
+				fTocView->Select(ch);
+				fPageView->GoToPage(pg);
+			}
+			break;
+		}
 		case kMsgNextBookmark: _JumpNextBookmark(); break;
 		case kMsgToggleFocus: _ToggleFocusMode(); break;
 		case kMsgOpenRecent:

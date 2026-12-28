@@ -15,7 +15,8 @@ SRCS = \
 	src/PageView.cpp \
 	src/IconWidgets.cpp \
 	src/SettingsWindow.cpp \
-	src/LibraryWindow.cpp
+	src/LibraryWindow.cpp \
+	src/BookmarksWindow.cpp
 
 LIBS = be tracker translation localestub zip xml2 $(STDCPPLIBS)
 SYSTEM_INCLUDE_PATHS = /boot/system/develop/headers/libxml2
