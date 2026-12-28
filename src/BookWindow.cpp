@@ -630,6 +630,17 @@ BookWindow::_SaveSettings()
 		return;
 	p.Append("InkLeaf_settings");
 	BMessage msg;
+	BFile rf(p.Path(), B_READ_ONLY);
+	if (rf.InitCheck() == B_OK)
+		msg.Unflatten(&rf);
+	msg.RemoveName("windowFrame");
+	msg.RemoveName("fontSize");
+	msg.RemoveName("fontFamily");
+	msg.RemoveName("extraLeading");
+	msg.RemoveName("marginX");
+	msg.RemoveName("theme");
+	msg.RemoveName("spread");
+	msg.RemoveName("recent");
 	msg.AddRect("windowFrame", fFocusMode && fSavedWindowFrame.IsValid() ? fSavedWindowFrame : Frame());
 	msg.AddFloat("fontSize", fPageView->FontSize());
 	msg.AddInt32("fontFamily", fPageView->FontFamilyIndex());
