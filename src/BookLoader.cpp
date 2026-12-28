@@ -1,6 +1,7 @@
 #include "BookLoader.h"
 #include "AppLocale.h"
 #include "MobiReader.h"
+#include "TextBookReader.h"
 
 #include <Path.h>
 #include <libxml/HTMLparser.h>
@@ -414,6 +415,10 @@ BookLoader::DetectFormat(const char* path)
 		return BookFormat::kEpub;
 	if (leaf.EndsWith(".mobi") || leaf.EndsWith(".prc") || leaf.EndsWith(".azw3"))
 		return BookFormat::kMobi;
+	if (leaf.EndsWith(".fb2"))
+		return BookFormat::kFb2;
+	if (leaf.EndsWith(".txt") || leaf.EndsWith(".md") || leaf.EndsWith(".markdown"))
+		return BookFormat::kText;
 	return BookFormat::kUnknown;
 }
 
@@ -426,6 +431,10 @@ BookLoader::Load(const char* path, BookDocument& outDoc, BString& outError)
 		return LoadEpub(path, outDoc, outError);
 	if (outDoc.format == BookFormat::kMobi)
 		return LoadMobi(path, outDoc, outError);
+	if (outDoc.format == BookFormat::kFb2)
+		return LoadFb2Book(path, outDoc, outError);
+	if (outDoc.format == BookFormat::kText)
+		return LoadPlainOrMarkdownBook(path, outDoc, outError);
 	outError = "Nieobsługiwany format (obsługiwane: .epub, .mobi).";
 	return B_UNSUPPORTED;
 }

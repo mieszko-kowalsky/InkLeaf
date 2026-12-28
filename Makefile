@@ -10,6 +10,7 @@ SRCS = \
 	src/BookLoader.cpp \
 	src/MobiReader.cpp \
 	src/HuffCdic.cpp \
+	src/TextBookReader.cpp \
 	src/PageView.cpp \
 	src/IconWidgets.cpp \
 	src/SettingsWindow.cpp

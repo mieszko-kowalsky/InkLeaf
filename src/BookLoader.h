@@ -9,7 +9,9 @@
 enum class BookFormat {
 	kUnknown,
 	kEpub,
-	kMobi
+	kMobi,
+	kFb2,
+	kText
 };
 
 struct BookAnchor {
