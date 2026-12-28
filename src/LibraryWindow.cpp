@@ -310,6 +310,7 @@ LibraryWindow::_OpenSelected()
 	BMessage msg(kMsgLibraryOpen);
 	msg.AddString("path", fPaths[idx].String());
 	fTarget.SendMessage(&msg);
+	PostMessage(B_QUIT_REQUESTED);
 }
 
 void
