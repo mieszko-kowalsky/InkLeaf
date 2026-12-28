@@ -626,12 +626,14 @@ PageView::MouseDown(BPoint where)
 	BRect tr = _TextRect(sheet);
 	font_height fh;
 	fBodyFont.GetHeight(&fh);
-	float step = std::ceil(fh.ascent + fh.descent + fh.leading) + 6.0f;
-	int32 row = static_cast<int32>((where.y - tr.top) / step);
-	int32 cur = 0;
+	float step = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading;
+	float lineY = tr.top;
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != page) continue;
-		if (cur++ == row) {
+		float top = lineY - 2.0f;
+		float bot = lineY + step - 2.0f;
+		lineY += step;
+		if (where.y >= top && where.y < bot) {
 			BString clean = StripStyleBytes(fLines[i]);
 			int32 lb = clean.FindFirst('[');
 			int32 rb = lb != B_ERROR ? clean.FindFirst(']', lb + 1) : B_ERROR;

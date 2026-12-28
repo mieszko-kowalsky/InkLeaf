@@ -244,15 +244,23 @@ BookWindow::MessageReceived(BMessage* message)
 			BString t;
 			if (message->FindString("title", &t) == B_OK) {
 				t.ToLower();
+				int32 exact = -1;
 				for (size_t i = 0; i < fCurrentBook.chapters.size(); ++i) {
+					if (static_cast<int32>(i) == fCurrentChapter)
+						continue;
 					BString chTitle(fCurrentBook.chapters[i].title);
+					chTitle.Trim();
 					chTitle.ToLower();
-					if (chTitle == t || chTitle.FindFirst(t) != B_ERROR) {
-						fNavHistory.push_back({fCurrentChapter, fPageView->CurrentPage()});
-						fPendingPage = 0;
-						fTocView->Select(static_cast<int32>(i));
-						return;
+					if (chTitle == t) {
+						exact = static_cast<int32>(i);
+						break;
 					}
+				}
+				if (exact >= 0) {
+					fNavHistory.push_back({fCurrentChapter, fPageView->CurrentPage()});
+					fPendingPage = 0;
+					fTocView->Select(exact);
+					return;
 				}
 			}
 			break;
