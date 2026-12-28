@@ -309,6 +309,9 @@ LibraryWindow::_OpenSelected()
 	if (idx < 0 || static_cast<size_t>(idx) >= fPaths.size()) return;
 	BMessage msg(kMsgLibraryOpen);
 	msg.AddString("path", fPaths[idx].String());
+	fCancelScan = true;
+	Hide();
+	Sync();
 	fTarget.SendMessage(&msg);
 	PostMessage(B_QUIT_REQUESTED);
 }
