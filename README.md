@@ -4,11 +4,11 @@
 
 ## Features
 
-- **Formats:** EPUB (OPF, NCX, and EPUB 3 `nav.xhtml`) and MOBI (PalmDOC uncompressed and LZ77, CP1252/UTF-8).
+- **Formats:** EPUB (OPF, NCX, and EPUB 3 `nav.xhtml`), MOBI / AZW3 (PalmDOC, HUFF/CDIC, KF8 `BOUNDARY`, heading chapters), FB2, and TXT / Markdown.
 - **Book View:** Single-page and two-page spread modes, justified text with hyphenation, and inline images.
 - **Themes & Typography:** Cream, Sepia, and Night paper themes with adjustable font size.
 - **Haiku Integration:** Per-file BFS attributes for reading progress and bookmarks (`InkLeaf:chapter`, `InkLeaf:page`, `InkLeaf:bookmarks`), Tracker MIME types, and drag-and-drop support.
-- **Navigation & Search:** Collapsible table of contents, recent files list, full-text search, keyboard/mouse/wheel page turns, and fullscreen focus mode.
+- **Navigation & Library:** Collapsible table of contents, clickable footnotes with Back history, folder-based Library with cached BFS cover thumbnails, full-text search with match highlighting, page slider, and fullscreen focus mode.
 - **Localization:** Defaults to English; automatically switches to Polish when `pl` is configured as the preferred language (or via `LC_ALL`/`LANG`).
 
 ## Shortcuts
@@ -44,7 +44,7 @@ make package
 Install the generated package:
 
 ```sh
-pkgman install inkleaf-0.5-1-x86_64.hpkg
+pkgman install inkleaf-0.6-1-x86_64.hpkg
 ```
 
 ## License

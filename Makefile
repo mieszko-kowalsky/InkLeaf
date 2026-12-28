@@ -23,7 +23,7 @@ OPTIMIZE = FULL
 
 include $(BUILDHOME)/etc/makefile-engine
 
-PKG_VER = 0.5
+PKG_VER = 0.6
 PKG_ARCH = x86_64
 PKG_STAGE = objects.pkg-stage
 PKG_FILE = inkleaf-$(PKG_VER)-1-$(PKG_ARCH).hpkg

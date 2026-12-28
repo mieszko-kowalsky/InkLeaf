@@ -291,7 +291,7 @@ BookWindow::MessageReceived(BMessage* message)
 		case B_ABOUT_REQUESTED:
 		{
 			BAlert* about = new BAlert(Tr("O programie InkLeaf", "About InkLeaf"),
-				Tr("InkLeaf 0.5\n\nLekki, natywny czytnik e-booków EPUB i MOBI dla Haiku.\n" "Sygnatura: application/x-vnd.InkLeaf", "InkLeaf 0.5\n\nLightweight native EPUB and MOBI reader for Haiku.\n" "Signature: application/x-vnd.InkLeaf"),
+				Tr("InkLeaf 0.6\n\nLekki, natywny czytnik e-booków EPUB i MOBI dla Haiku.\n" "Sygnatura: application/x-vnd.InkLeaf", "InkLeaf 0.6\n\nLightweight native EPUB and MOBI reader for Haiku.\n" "Signature: application/x-vnd.InkLeaf"),
 				"OK", NULL, NULL, B_WIDTH_AS_USUAL, B_EMPTY_ALERT);
 			app_info info;
 			if (be_app->GetAppInfo(&info) == B_OK) {
