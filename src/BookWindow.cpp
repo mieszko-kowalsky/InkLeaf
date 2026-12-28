@@ -19,6 +19,7 @@
 #include <Screen.h>
 #include <ScrollView.h>
 #include <TypeConstants.h>
+#include <cstdlib>
 #include <cstring>
 
 static const char* kAttrChapter = "InkLeaf:chapter";
@@ -499,8 +500,12 @@ BookWindow::MessageReceived(BMessage* message)
 			}
 			break;
 		case 'pgsl':
-			fPageView->GoToPage(fPageSlider->Value() - 1);
+		{
+			int32 target = fPageSlider->Value() - 1;
+			if (target != fPageView->CurrentPage())
+				fPageView->GoToPage(target);
 			break;
+		}
 		case kMsgPageChanged:
 			_UpdatePageBar();
 			if (!fCurrentPath.IsEmpty())
@@ -585,8 +590,14 @@ BookWindow::_UpdatePageBar()
 	}
 	fPageLabel->SetText(label.String());
 	if (fPageSlider != NULL) {
-		fPageSlider->SetLimits(1, total);
-		fPageSlider->SetValue(cur);
+		int32 minV = 0, maxV = 0;
+		fPageSlider->GetLimits(&minV, &maxV);
+		if (minV != 1 || maxV != total)
+			fPageSlider->SetLimits(1, total);
+		int32 step = fPageView->SpreadEnabled() ? 2 : 1;
+		fPageSlider->SetKeyIncrementValue(step);
+		if (std::abs(fPageSlider->Value() - cur) >= step)
+			fPageSlider->SetValue(cur);
 		fPageSlider->SetEnabled(total > 1);
 	}
 }
