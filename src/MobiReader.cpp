@@ -83,8 +83,11 @@ TrimTrailingBytes(const uint8_t* data, size_t len, uint16_t extraFlags)
 			num += val;
 		}
 	}
-	if ((extraFlags & 1u) != 0 && len > num)
-		num += (data[len - num - 1] & 0x03) + 1;
+	if ((extraFlags & 1u) != 0 && len > num) {
+		size_t overlap = (data[len - num - 1] & 0x03) + 1;
+		if (overlap <= 4 && len > num + overlap)
+			num += overlap;
+	}
 	return num < len ? (len - num) : len;
 }
 
@@ -123,11 +126,13 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 	offsets[numRecords] = static_cast<uint32_t>(buf.size());
 
 	uint32_t rec0Idx = 0;
-	for (uint16_t r = 1; r < numRecords; ++r) {
-		uint32_t a = offsets[r], b = offsets[r + 1];
-		if (b - a >= 8 && std::memcmp(&buf[a], "BOUNDARY", 8) == 0 && r + 1 < numRecords) {
-			rec0Idx = r + 1;
-			break;
+	if (offsets[0] + 10 <= buf.size() && ReadBE16(&buf[offsets[0] + 8]) == 0) {
+		for (uint16_t r = 1; r < numRecords; ++r) {
+			uint32_t a = offsets[r], b = offsets[r + 1];
+			if (b - a >= 8 && std::memcmp(&buf[a], "BOUNDARY", 8) == 0 && r + 1 < numRecords) {
+				rec0Idx = r + 1;
+				break;
+			}
 		}
 	}
 	uint32_t rec0 = offsets[rec0Idx];
