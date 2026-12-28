@@ -643,6 +643,13 @@ PageView::MouseDown(BPoint where)
 				Window()->PostMessage(&jump);
 				return;
 			}
+			BString trimmed(clean);
+			trimmed.Trim();
+			if (trimmed.Length() >= 3 && trimmed.Length() <= 64) {
+				BMessage tocJump('tocj');
+				tocJump.AddString("title", trimmed.String());
+				Window()->PostMessage(&tocJump);
+			}
 			break;
 		}
 	}

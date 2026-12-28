@@ -28,7 +28,7 @@ bool
 HuffCdicDecoder::Init(const std::vector<uint8_t>& buf,
 	const std::vector<uint32_t>& offsets, uint32_t huffIndex, uint32_t huffCount)
 {
-	if (huffCount < 2 || huffIndex + huffCount >= offsets.size())
+	if (huffCount < 2 || huffIndex + huffCount > offsets.size() - 1)
 		return false;
 	uint32_t ha = offsets[huffIndex], hb = offsets[huffIndex + 1];
 	if (hb - ha < 24 || std::memcmp(&buf[ha], "HUFF", 4) != 0)
@@ -51,6 +51,8 @@ HuffCdicDecoder::Init(const std::vector<uint8_t>& buf,
 			continue;
 		uint32_t phrases = BE32(&buf[ca + 8]);
 		uint32_t codeBits = BE32(&buf[ca + 12]);
+		if (codeBits > 20)
+			continue;
 		uint32_t limit = 1u << codeBits;
 		for (uint32_t i = 0; i < limit && fEntries.size() < phrases; ++i) {
 			if (ca + 16 + i * 2 + 2 > cb)
@@ -80,14 +82,16 @@ HuffCdicDecoder::_DecodeBits(const uint8_t* data, size_t bitLen,
 		uint32_t codeLen = v & 0x1F;
 		if (codeLen == 0)
 			return;
-		uint32_t maxCode = ((v >> 8) + 1u) << (32 - codeLen);
+		if (codeLen > 32)
+			return;
+		uint32_t maxCode = (codeLen == 32) ? (v >> 8) : (((v >> 8) + 1u) << (32 - codeLen));
 		if ((v & 0x80) == 0) {
 			while (dw >= maxCode && codeLen < 32) {
 				++codeLen;
 				maxCode = fMaxCode[codeLen];
 			}
 		}
-		uint32_t idx = (maxCode - dw) >> (32 - codeLen);
+		uint32_t idx = (codeLen == 32) ? (maxCode - dw) : ((maxCode - dw) >> (32 - codeLen));
 		bitPos += codeLen;
 		if (idx >= fEntries.size())
 			continue;

@@ -239,6 +239,24 @@ BookWindow::MessageReceived(BMessage* message)
 			about->Go();
 			break;
 		}
+		case 'tocj':
+		{
+			BString t;
+			if (message->FindString("title", &t) == B_OK) {
+				t.ToLower();
+				for (size_t i = 0; i < fCurrentBook.chapters.size(); ++i) {
+					BString chTitle(fCurrentBook.chapters[i].title);
+					chTitle.ToLower();
+					if (chTitle == t || chTitle.FindFirst(t) != B_ERROR) {
+						fNavHistory.push_back({fCurrentChapter, fPageView->CurrentPage()});
+						fPendingPage = 0;
+						fTocView->Select(static_cast<int32>(i));
+						return;
+					}
+				}
+			}
+			break;
+		}
 		case 'link':
 		{
 			BString ref;

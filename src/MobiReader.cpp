@@ -65,6 +65,29 @@ Cp1252ToUtf8(const std::string& in, std::string& out)
 	}
 }
 
+
+size_t
+TrimTrailingBytes(const uint8_t* data, size_t len, uint16_t extraFlags)
+{
+	size_t num = 0;
+	for (int bit = 15; bit >= 1; --bit) {
+		if ((extraFlags & (1u << bit)) != 0) {
+			size_t val = 0;
+			size_t pos = len;
+			while (pos > num) {
+				uint8_t b = data[--pos];
+				val = (val << 7) | (b & 0x7F);
+				if ((b & 0x80) != 0)
+					break;
+			}
+			num += val;
+		}
+	}
+	if ((extraFlags & 1u) != 0 && len > num)
+		num += (data[len - num - 1] & 0x03) + 1;
+	return num < len ? (len - num) : len;
+}
+
 } // namespace
 
 bool
@@ -136,12 +159,18 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 	uint32_t endText = rec0Idx + textRecords;
 	if (endText >= numRecords)
 		endText = numRecords - 1;
+	uint16_t extraFlags = 0;
+	if (rec0 + 244 <= buf.size()
+		&& std::memcmp(&buf[rec0 + 16], "MOBI", 4) == 0
+		&& ReadBE32(&buf[rec0 + 20]) >= 228) {
+		extraFlags = ReadBE16(&buf[rec0 + 242]);
+	}
 	for (uint32_t r = firstText; r <= endText; ++r) {
 		uint32_t a = offsets[r];
 		uint32_t b = offsets[r + 1];
 		if (a >= b || b > buf.size())
 			continue;
-		size_t len = b - a;
+		size_t len = TrimTrailingBytes(&buf[a], b - a, extraFlags);
 		if (compression == 1)
 			outHtml.append(reinterpret_cast<const char*>(&buf[a]), len);
 		else if (compression == 2)
@@ -154,7 +183,7 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		&& memcmp(&buf[rec0 + 16], "MOBI", 4) == 0) {
 		textEncoding = ReadBE32(&buf[rec0 + 28]);
 	}
-	if (textEncoding == 1252) {
+	if (textEncoding == 1252 || textEncoding == 1250) {
 		std::string utf8;
 		Cp1252ToUtf8(outHtml, utf8);
 		outHtml.swap(utf8);
