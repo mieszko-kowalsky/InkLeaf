@@ -99,7 +99,12 @@ CleanTocTitle(const std::string& raw)
 		if (c >= 0x20)
 			out.push_back(static_cast<char>(c));
 	}
-	return Trim(out);
+	std::string cleaned = Trim(out);
+	if (cleaned.rfind("IMG:", 0) == 0 || cleaned.rfind("DRAW:", 0) == 0
+		|| cleaned.rfind("TBLROW:", 0) == 0) {
+		return "";
+	}
+	return cleaned;
 }
 
 std::string
