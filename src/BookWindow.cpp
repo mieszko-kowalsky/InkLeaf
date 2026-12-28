@@ -244,9 +244,8 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes = NULL;
 		if (message->FindString("bytes", &bytes) == B_OK
-			&& bytes != NULL && bytes[0] == B_RETURN && bytes[1] == '\0'
-			&& fFindBar != NULL && !fFindBar->IsHidden()
-			&& fFindInput != NULL && fFindInput->TextView()->IsFocus()) {
+			&& bytes != NULL && (bytes[0] == B_RETURN || bytes[0] == '\r')
+			&& fFindBar != NULL && !fFindBar->IsHidden()) {
 			_FindNext();
 			return;
 		}
@@ -687,24 +686,39 @@ void
 BookWindow::_FindNext()
 {
 	const char* q = fFindInput->Text();
-	fPageView->SetHighlight(q);
-	if (q == NULL || q[0] == '\0' || fCurrentBook.chapters.empty())
+	if (q == NULL)
 		return;
-	int32 startCh = fCurrentChapter >= 0 ? fCurrentChapter : 0;
-	int32 pg = fPageView->FindTextOnPage(q, fPageView->CurrentPage() + 1);
-	if (pg >= 0) { fPageView->GoToPage(pg); return; }
 	BString needle(q);
-	needle.ToLower();
+	needle.Trim();
+	fPageView->SetHighlight(needle.String());
+	if (needle.Length() == 0 || fCurrentBook.chapters.empty())
+		return;
+	auto cleanText = [](const BString& src) {
+		BString out;
+		for (int32 i = 0; i < src.Length(); ++i) {
+			unsigned char c = static_cast<unsigned char>(src[i]);
+			if (c >= 0x20 || c == '\n' || c == ' ')
+				out.Append(src[i], 1);
+		}
+		return out;
+	};
+	int32 startCh = fCurrentChapter >= 0 ? fCurrentChapter : 0;
+	int32 pg = fPageView->FindTextOnPage(needle.String(),
+		fPageView->CurrentPage() + 1);
+	if (pg >= 0) {
+		fPageView->GoToPage(pg);
+		return;
+	}
 	size_t total = fCurrentBook.chapters.size();
 	for (size_t step = 1; step <= total; ++step) {
 		int32 idx = static_cast<int32>((startCh + step) % total);
-		BString hay(fCurrentBook.chapters[idx].plainText);
-		hay.ToLower();
-		if (hay.FindFirst(needle) != B_ERROR) {
+		BString hay = cleanText(fCurrentBook.chapters[idx].plainText);
+		if (hay.IFindFirst(needle) != B_ERROR) {
 			_DisplayChapter(idx, 0);
 			fTocView->Select(idx, false);
-			int32 hit = fPageView->FindTextOnPage(q, 0);
-			if (hit >= 0) fPageView->GoToPage(hit);
+			int32 hit = fPageView->FindTextOnPage(needle.String(), 0);
+			if (hit >= 0)
+				fPageView->GoToPage(hit);
 			return;
 		}
 	}
