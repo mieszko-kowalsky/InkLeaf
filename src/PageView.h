@@ -49,6 +49,7 @@ public:
 	int32 NextSearchPage() const { return fCurrentPage + (_UseTwoPages() ? 2 : 1); }
 	void GoToPage(int32 page);
 	void SetHighlight(const char* needle);
+	void SetShowExitCorner(bool show);
 	float FontSize() const { return fFontSize; }
 	PaperTheme Theme() const { return fTheme; }
 
@@ -79,6 +80,7 @@ private:
 	float fExtraLeading;
 	float fMarginX;
 	bool fSpreadEnabled;
+	bool fShowExitCorner;
 	PaperTheme fTheme;
 	std::vector<BString> fLines;
 	std::vector<int32> fLinePage;

@@ -822,6 +822,7 @@ void
 BookWindow::_ToggleFocusMode()
 {
 	fFocusMode = !fFocusMode;
+	fPageView->SetShowExitCorner(fFocusMode);
 	if (fFocusMode) {
 		fSavedWindowFrame = Frame();
 		if (!fMenuBar->IsHidden()) fMenuBar->Hide();

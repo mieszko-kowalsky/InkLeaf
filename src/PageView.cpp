@@ -141,6 +141,7 @@ PageView::PageView(const char* name)
 	fExtraLeading(6.0f),
 	fMarginX(38.0f),
 	fSpreadEnabled(true),
+	fShowExitCorner(false),
 	fTheme(PaperTheme::kCream),
 	fTotalPages(1),
 	fCurrentPage(0),
@@ -588,6 +589,15 @@ PageView::Draw(BRect updateRect)
 	_DrawSheet(leftSheet, fCurrentPage, true, isSpread);
 	if (isSpread)
 		_DrawSheet(rightSheet, fCurrentPage + 1, false, true);
+	if (fShowExitCorner) {
+		BRect b = Bounds();
+		BRect btn(b.right - 34.0f, b.top + 8.0f, b.right - 10.0f, b.top + 32.0f);
+		SetHighColor(night ? rgb_color{60, 62, 68, 255} : rgb_color{185, 176, 160, 255});
+		FillRoundRect(btn, 4.0f, 4.0f);
+		SetHighColor(night ? rgb_color{230, 224, 212, 255} : rgb_color{45, 38, 30, 255});
+		StrokeLine(BPoint(btn.left + 7, btn.top + 7), BPoint(btn.right - 7, btn.bottom - 7));
+		StrokeLine(BPoint(btn.right - 7, btn.top + 7), BPoint(btn.left + 7, btn.bottom - 7));
+	}
 }
 
 void
@@ -663,6 +673,14 @@ PageView::MouseDown(BPoint where)
 	BView::MouseDown(where);
 	if (Window() == NULL)
 		return;
+	if (fShowExitCorner) {
+		BRect b = Bounds();
+		BRect btn(b.right - 36.0f, b.top + 6.0f, b.right - 8.0f, b.top + 34.0f);
+		if (btn.Contains(where)) {
+			Window()->PostMessage('tfoc');
+			return;
+		}
+	}
 	float mid = Bounds().Width() * 0.5f;
 	BRect leftSheet, rightSheet;
 	_ComputeSheets(leftSheet, rightSheet);
@@ -758,5 +776,12 @@ PageView::SetHighlight(const char* needle)
 	if (fHighlightTerm == next)
 		return;
 	fHighlightTerm = next;
+	Invalidate();
+}
+
+void
+PageView::SetShowExitCorner(bool show)
+{
+	fShowExitCorner = show;
 	Invalidate();
 }
