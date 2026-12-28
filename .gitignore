@@ -1,0 +1,5 @@
+objects.*/
+objects.pkg-stage/
+*.hpkg
+*.o
+*.d

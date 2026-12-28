@@ -1,0 +1,76 @@
+#ifndef PAGE_VIEW_H
+#define PAGE_VIEW_H
+
+#include <Bitmap.h>
+#include <Font.h>
+#include "BookLoader.h"
+#include <String.h>
+#include <View.h>
+#include <vector>
+
+enum class PaperTheme {
+	kCream,
+	kSepia,
+	kNight
+};
+
+class PageView : public BView {
+public:
+	PageView(const char* name);
+	virtual ~PageView();
+
+	virtual void AttachedToWindow();
+	virtual void FrameResized(float newWidth, float newHeight);
+	virtual void Draw(BRect updateRect);
+	virtual void KeyDown(const char* bytes, int32 numBytes);
+	virtual void MouseDown(BPoint where);
+	virtual void MessageReceived(BMessage* message);
+
+	void SetChapterText(const char* bookTitle, const char* chapterTitle,
+		const char* text, int32 initialPage = 0,
+		const std::vector<BookImage>* images = NULL);
+
+	bool NextPage();
+	bool PreviousPage();
+	void SetSpreadEnabled(bool enabled);
+	bool SpreadEnabled() const { return fSpreadEnabled; }
+	void AdjustFontSize(float delta);
+	void CycleTheme();
+	void SetFontSize(float size);
+	void SetTheme(PaperTheme theme);
+	int32 FindTextOnPage(const char* needle, int32 startPage = 0) const;
+	void GoToPage(int32 page);
+	float FontSize() const { return fFontSize; }
+	PaperTheme Theme() const { return fTheme; }
+
+	int32 CurrentPage() const { return fCurrentPage; }
+	int32 PageCount() const { return fTotalPages; }
+
+private:
+	bool _UseTwoPages() const;
+	void _ComputeSheets(BRect& leftSheet, BRect& rightSheet) const;
+	BRect _TextRect(const BRect& sheet) const;
+	void _DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
+		bool isSpread);
+	void _Paginate();
+	void _NotifyPageChanged();
+
+	BString fBookTitle;
+	BString fChapterTitle;
+	BString fText;
+	BFont fBodyFont;
+	BFont fMetaFont;
+	float fFontSize;
+	bool fSpreadEnabled;
+	PaperTheme fTheme;
+	std::vector<BString> fLines;
+	std::vector<int32> fLinePage;
+	std::vector<bool> fLineEndPara;
+	std::vector<BBitmap*> fBitmaps;
+	int32 fTotalPages;
+	int32 fCurrentPage;
+	float fLastWidth;
+	float fLastHeight;
+};
+
+#endif

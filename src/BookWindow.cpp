@@ -1,0 +1,628 @@
+#include <cstdio>
+#include "BookWindow.h"
+#include "AppLocale.h"
+
+#include <Alert.h>
+#include <AppFileInfo.h>
+#include <Bitmap.h>
+#include <Roster.h>
+#include <Application.h>
+#include <Entry.h>
+#include <File.h>
+#include <FindDirectory.h>
+#include <LayoutBuilder.h>
+#include <MenuBar.h>
+#include <Node.h>
+#include <Path.h>
+#include <Screen.h>
+#include <ScrollView.h>
+#include <TypeConstants.h>
+#include <cstring>
+
+static const char* kAttrChapter = "InkLeaf:chapter";
+static const char* kAttrPage = "InkLeaf:page";
+static const uint32 kMsgPageChanged = 'pgch';
+
+class BookRefFilter : public BRefFilter {
+public:
+	virtual bool Filter(const entry_ref* ref, BNode* node,
+		struct stat_beos* stat, const char* mimeType)
+	{
+		(void)stat;
+		if (node->IsDirectory())
+			return true;
+		if (mimeType != NULL && (strcmp(mimeType, "application/epub+zip") == 0
+			|| strcmp(mimeType, "application/x-mobipocket-ebook") == 0))
+			return true;
+		BString name(ref->name);
+		name.ToLower();
+		return name.EndsWith(".epub") || name.EndsWith(".mobi")
+			|| name.EndsWith(".prc");
+	}
+};
+
+BookWindow::BookWindow()
+	:
+	BWindow(BRect(80, 60, 1140, 760), "InkLeaf", B_TITLED_WINDOW,
+		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
+	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fTocView(NULL), fPageView(NULL),
+	fTocButton(NULL), fSpreadButton(NULL), fPrevButton(NULL),
+	fNextButton(NULL), fPageLabel(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
+	fCurrentChapter(-1), fPendingPage(0)
+{
+	_BuildUI();
+}
+
+BookWindow::~BookWindow()
+{
+	delete fOpenPanel;
+}
+
+void
+BookWindow::_BuildUI()
+{
+	BMenuBar* menuBar = new BMenuBar("menuBar");
+	fMenuBar = menuBar;
+	BMenu* fileMenu = new BMenu(Tr("Plik", "File"));
+	fileMenu->AddItem(new IconMenuItem(Tr("Otwórz książkę…", "Open Book…"), InkIcon::kOpen,
+		new BMessage(kMsgOpenBook), 'O'));
+	fRecentMenu = new BMenu(Tr("Ostatnio otwierane", "Recent Books"));
+	fileMenu->AddItem(new IconMenuItem(fRecentMenu, InkIcon::kRecent));
+	fileMenu->AddSeparatorItem();
+	fileMenu->AddItem(new IconMenuItem(Tr("O programie InkLeaf…", "About InkLeaf…"), InkIcon::kInfo,
+		new BMessage(B_ABOUT_REQUESTED)));
+	fileMenu->AddSeparatorItem();
+	fileMenu->AddItem(new IconMenuItem(Tr("Zakończ", "Quit"), InkIcon::kQuit,
+		new BMessage(B_QUIT_REQUESTED), 'Q'));
+	menuBar->AddItem(fileMenu);
+
+	BMenu* viewMenu = new BMenu(Tr("Widok", "View"));
+	viewMenu->AddItem(new IconMenuItem(Tr("Spis treści", "Table of Contents"), InkIcon::kToc,
+		new BMessage(kMsgToggleToc), 'T'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Dwie strony", "Two Pages"), InkIcon::kSpread,
+		new BMessage(kMsgToggleSpread), 'D'));
+	viewMenu->AddSeparatorItem();
+	viewMenu->AddItem(new IconMenuItem(Tr("Mniejsza czcionka", "Smaller Font"), InkIcon::kFontSmaller,
+		new BMessage(kMsgFontSmaller), '-'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Większa czcionka", "Larger Font"), InkIcon::kFontLarger,
+		new BMessage(kMsgFontLarger), '+'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Motyw papieru", "Paper Theme"), InkIcon::kTheme,
+		new BMessage(kMsgCycleTheme), 'M'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Szukaj w książce…", "Find in Book…"), InkIcon::kSearch,
+		new BMessage(kMsgToggleFind), 'F'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Dodaj / usuń zakładkę", "Toggle Bookmark"), InkIcon::kBookmark,
+		new BMessage(kMsgToggleBookmark), 'B'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Następna zakładka", "Next Bookmark"), InkIcon::kBookmarkNext,
+		new BMessage(kMsgNextBookmark), 'G'));
+	viewMenu->AddItem(new IconMenuItem(Tr("Tryb skupienia", "Focus Mode"), InkIcon::kFocus,
+		new BMessage(kMsgToggleFocus), B_RETURN));
+	menuBar->AddItem(viewMenu);
+
+	IconButton* openBtn = new IconButton("openBtn", InkIcon::kOpen,
+		Tr("Otwórz książkę (Alt+O)", "Open Book (Alt+O)"), new BMessage(kMsgOpenBook));
+	fTocButton = new IconButton("tocBtn", InkIcon::kToc,
+		Tr("Spis treści (Alt+T)", "Table of Contents (Alt+T)"), new BMessage(kMsgToggleToc));
+	fTocButton->SetActive(true);
+	fSpreadButton = new IconButton("spreadBtn", InkIcon::kSpread,
+		Tr("Widok 1 / 2 stron (Alt+D)", "1 / 2 Page View (Alt+D)"), new BMessage(kMsgToggleSpread));
+	fSpreadButton->SetActive(true);
+	IconButton* fontDownBtn = new IconButton("fontDownBtn", InkIcon::kFontSmaller,
+		Tr("Zmniejsz czcionkę (Alt+-)", "Smaller Font (Alt+-)"), new BMessage(kMsgFontSmaller));
+	IconButton* fontUpBtn = new IconButton("fontUpBtn", InkIcon::kFontLarger,
+		Tr("Powiększ czcionkę (Alt++)", "Larger Font (Alt++)"), new BMessage(kMsgFontLarger));
+	IconButton* themeBtn = new IconButton("themeBtn", InkIcon::kTheme,
+		Tr("Motyw papieru (Alt+M)", "Paper Theme (Alt+M)"), new BMessage(kMsgCycleTheme));
+
+	BView* toolBar = new BView("toolBar", 0);
+	fToolBar = toolBar;
+	BLayoutBuilder::Group<>(toolBar, B_HORIZONTAL, 4)
+		.SetInsets(8, 3, 8, 3)
+		.Add(openBtn).Add(fTocButton).Add(fSpreadButton)
+		.AddStrut(8).Add(fontDownBtn).Add(fontUpBtn).Add(themeBtn).AddStrut(8)
+		.Add(new IconButton("findBtn", InkIcon::kSearch,
+			Tr("Szukaj w książce (Alt+F)", "Find in Book (Alt+F)"), new BMessage(kMsgToggleFind)))
+		.Add(new IconButton("bmkBtn", InkIcon::kBookmark,
+			Tr("Dodaj / usuń zakładkę (Alt+B)", "Toggle Bookmark (Alt+B)"), new BMessage(kMsgToggleBookmark)))
+		.Add(new IconButton("bmkNextBtn", InkIcon::kBookmarkNext,
+			Tr("Następna zakładka (Alt+G)", "Next Bookmark (Alt+G)"), new BMessage(kMsgNextBookmark)))
+		.Add(new IconButton("focusBtn", InkIcon::kFocus,
+			Tr("Tryb skupienia (Alt+Enter)", "Focus Mode (Alt+Enter)"), new BMessage(kMsgToggleFocus)))
+		.AddGlue();
+
+	fTocView = new BListView("tocView");
+	fTocView->SetSelectionMessage(new BMessage(kMsgSelectChapter));
+	fTocPane = new BScrollView("tocScroll", fTocView,
+		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
+
+	fPageView = new PageView("pageView");
+	fPageView->SetChapterText("InkLeaf", "Start",
+		Tr("Witaj w InkLeaf.\n\nKliknij ikonę folderu (Alt+O), aby otworzyć EPUB lub MOBI.", "Welcome to InkLeaf.\n\nClick the folder icon (Alt+O) to open an EPUB or MOBI."));
+
+	fPrevButton = new IconButton("prevPage", InkIcon::kPrev,
+		Tr("Poprzednia strona (←)", "Previous Page (←)"), new BMessage(kMsgPrevPage), 26.0f);
+	fNextButton = new IconButton("nextPage", InkIcon::kNext,
+		Tr("Następna strona (→)", "Next Page (→)"), new BMessage(kMsgNextPage), 26.0f);
+	fPageLabel = new BStringView("pageLabel", "1 / 1");
+	fPageLabel->SetAlignment(B_ALIGN_CENTER);
+
+	BView* pagePane = new BView("pagePane", 0);
+	BLayoutBuilder::Group<>(pagePane, B_VERTICAL, 2)
+		.Add(fPageView, 1.0f)
+		.AddGroup(B_HORIZONTAL, 8)
+			.SetInsets(12, 2, 12, 6)
+			.Add(fPrevButton).AddGlue().Add(fPageLabel).AddGlue().Add(fNextButton)
+		.End();
+
+	fSplitView = new BSplitView(B_HORIZONTAL);
+	fTocPane->SetExplicitMaxSize(BSize(175.0f, B_SIZE_UNSET));
+	fSplitView->AddChild(fTocPane, 0.14f);
+	fSplitView->AddChild(pagePane, 0.86f);
+
+	fFindInput = new BTextControl("findInput", Tr("Szukaj:", "Find:"), "",
+		new BMessage(kMsgDoFind));
+	fFindBar = new BView("findBar", 0);
+	BLayoutBuilder::Group<>(fFindBar, B_HORIZONTAL, 6)
+		.SetInsets(8, 2, 8, 2)
+		.Add(fFindInput, 1.0f)
+		.Add(new IconButton("findNextBtn", InkIcon::kNext,
+			Tr("Następne trafienie (Enter)", "Next Match (Enter)"), new BMessage(kMsgDoFind), 24.0f));
+	fFindBar->Hide();
+	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
+		.Add(menuBar).Add(toolBar).Add(fFindBar).Add(fSplitView, 1.0f);
+
+	_LoadSettings();
+	_RebuildRecentMenu();
+	_UpdatePageBar();
+	fPageView->MakeFocus(true);
+}
+
+void
+BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
+{
+	if (message->what == B_KEY_DOWN) {
+		const char* bytes = NULL;
+		if (message->FindString("bytes", &bytes) == B_OK
+			&& bytes != NULL && bytes[0] == B_ESCAPE && bytes[1] == '\0') {
+			if (fFindBar != NULL && !fFindBar->IsHidden()) {
+				fFindBar->Hide();
+				fPageView->MakeFocus(true);
+				return;
+			}
+			if (fFocusMode) {
+				_ToggleFocusMode();
+				return;
+			}
+		}
+	}
+	BWindow::DispatchMessage(message, handler);
+}
+
+void
+BookWindow::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case B_ABOUT_REQUESTED:
+		{
+			BAlert* about = new BAlert(Tr("O programie InkLeaf", "About InkLeaf"),
+				Tr("InkLeaf 0.5\n\nLekki, natywny czytnik e-booków EPUB i MOBI dla Haiku.\n" "Sygnatura: application/x-vnd.InkLeaf", "InkLeaf 0.5\n\nLightweight native EPUB and MOBI reader for Haiku.\n" "Signature: application/x-vnd.InkLeaf"),
+				"OK", NULL, NULL, B_WIDTH_AS_USUAL, B_EMPTY_ALERT);
+			app_info info;
+			if (be_app->GetAppInfo(&info) == B_OK) {
+				BFile appFile(&info.ref, B_READ_ONLY);
+				BAppFileInfo fileInfo(&appFile);
+				BBitmap* icon = new BBitmap(BRect(0, 0, 63, 63), B_RGBA32);
+				if (fileInfo.GetIcon(icon, icon_size(64)) == B_OK)
+					about->SetIcon(icon);
+				else
+					delete icon;
+			}
+			about->Go();
+			break;
+		}
+		case kMsgOpenBook:
+			if (fOpenPanel == NULL) {
+				fOpenPanel = new BFilePanel(B_OPEN_PANEL,
+					new BMessenger(this), NULL, B_FILE_NODE, false,
+					NULL, new BookRefFilter());
+			}
+			fOpenPanel->Show();
+			break;
+		case B_SIMPLE_DATA:
+		case B_REFS_RECEIVED:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) == B_OK) {
+				BPath path(&ref);
+				if (path.InitCheck() == B_OK)
+					OpenPath(path.Path());
+			}
+			break;
+		}
+		case kMsgSelectChapter:
+		{
+			int32 page = fPendingPage;
+			fPendingPage = 0;
+			_DisplayChapter(fTocView->CurrentSelection(), page);
+			break;
+		}
+		case kMsgToggleToc:
+		{
+			bool hidden = !fTocPane->IsHidden();
+			if (hidden) fTocPane->Hide(); else fTocPane->Show();
+			fTocButton->SetActive(!hidden);
+			break;
+		}
+		case kMsgToggleSpread:
+		{
+			bool next = !fPageView->SpreadEnabled();
+			fPageView->SetSpreadEnabled(next);
+			fSpreadButton->SetActive(next);
+			break;
+		}
+		case kMsgFontSmaller: fPageView->AdjustFontSize(-1.0f); break;
+		case kMsgFontLarger: fPageView->AdjustFontSize(1.0f); break;
+		case kMsgCycleTheme: fPageView->CycleTheme(); break;
+		case kMsgToggleFind:
+			if (fFindBar->IsHidden()) { fFindBar->Show(); fFindInput->MakeFocus(true); }
+			else { fFindBar->Hide(); fPageView->MakeFocus(true); }
+			break;
+		case kMsgDoFind: _FindNext(); break;
+		case kMsgToggleBookmark: _ToggleBookmark(); break;
+		case kMsgNextBookmark: _JumpNextBookmark(); break;
+		case kMsgToggleFocus: _ToggleFocusMode(); break;
+		case kMsgOpenRecent:
+		{
+			BString rp;
+			if (message->FindString("path", &rp) == B_OK)
+				OpenPath(rp.String());
+			break;
+		}
+		case kMsgClearRecent:
+			fRecentPaths.clear();
+			_RebuildRecentMenu();
+			_SaveSettings();
+			break;
+		case kMsgPrevPage:
+			if (!fPageView->PreviousPage() && fCurrentChapter > 0) {
+				fPendingPage = 0;
+				fTocView->Select(fCurrentChapter - 1);
+			}
+			break;
+		case kMsgNextPage:
+			if (!fPageView->NextPage() && fCurrentChapter >= 0
+				&& (size_t)(fCurrentChapter + 1) < fCurrentBook.chapters.size()) {
+				fPendingPage = 0;
+				fTocView->Select(fCurrentChapter + 1);
+			}
+			break;
+		case kMsgPageChanged:
+			_UpdatePageBar();
+			if (!fCurrentPath.IsEmpty())
+				_SaveAttrInt(fCurrentPath.String(), kAttrPage,
+					fPageView->CurrentPage());
+			break;
+		default:
+			BWindow::MessageReceived(message);
+			break;
+	}
+}
+
+void
+BookWindow::OpenPath(const char* path)
+{
+	BString error;
+	BookDocument doc;
+	if (BookLoader::Load(path, doc, error) != B_OK) {
+		(new BAlert("InkLeaf", error.String(), "OK",
+			NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go();
+		return;
+	}
+	fCurrentPath = path;
+	fCurrentBook = doc;
+	_AddRecent(path);
+	while (fTocView->CountItems() > 0)
+		delete fTocView->RemoveItem((int32)0);
+	for (const BookChapter& chapter : fCurrentBook.chapters)
+		fTocView->AddItem(new BStringItem(chapter.title.String()));
+	BString title("InkLeaf — ");
+	title << fCurrentBook.title;
+	if (!fCurrentBook.author.IsEmpty())
+		title << " (" << fCurrentBook.author << ")";
+	SetTitle(title.String());
+	if (!fCurrentBook.chapters.empty()) {
+		int32 ch = _LoadAttrInt(path, kAttrChapter);
+		if (ch < 0 || (size_t)ch >= fCurrentBook.chapters.size())
+			ch = 0;
+		fPendingPage = _LoadAttrInt(path, kAttrPage);
+		fTocView->Select(ch);
+		fPageView->MakeFocus(true);
+	}
+}
+
+void
+BookWindow::_DisplayChapter(int32 index, int32 initialPage)
+{
+	if (index < 0 || (size_t)index >= fCurrentBook.chapters.size())
+		return;
+	fCurrentChapter = index;
+	const BookChapter& ch = fCurrentBook.chapters[index];
+	fPageView->SetChapterText(fCurrentBook.title.String(),
+		ch.title.String(), ch.plainText.String(), initialPage, &ch.images);
+	if (!fCurrentPath.IsEmpty())
+		_SaveAttrInt(fCurrentPath.String(), kAttrChapter, index);
+}
+
+void
+BookWindow::_UpdatePageBar()
+{
+	int32 cur = fPageView->CurrentPage() + 1;
+	int32 total = fPageView->PageCount() > 0 ? fPageView->PageCount() : 1;
+	int64 beforeChars = 0;
+	int64 totalChars = 0;
+	for (size_t i = 0; i < fCurrentBook.chapters.size(); ++i) {
+		int64 len = fCurrentBook.chapters[i].plainText.CountChars();
+		if (static_cast<int32>(i) < fCurrentChapter)
+			beforeChars += len;
+		totalChars += len;
+	}
+	BString label;
+	if (totalChars > 0 && fCurrentChapter >= 0) {
+		int64 curLen = fCurrentBook.chapters[fCurrentChapter].plainText.CountChars();
+		double progress = (beforeChars + curLen * (double)cur / (double)total)
+			/ (double)totalChars;
+		int pct = static_cast<int>(progress * 100.0 + 0.5);
+		if (pct > 100) pct = 100;
+		label.SetToFormat(Tr("Strona %d / %d  •  %d%% książki", "Page %d / %d  •  %d%% of book"),
+			(int)cur, (int)total, pct);
+	} else {
+		label.SetToFormat(Tr("Strona %d / %d", "Page %d / %d"), (int)cur, (int)total);
+	}
+	fPageLabel->SetText(label.String());
+}
+
+int32
+BookWindow::_LoadAttrInt(const char* path, const char* attrName)
+{
+	BNode node(path);
+	if (node.InitCheck() != B_OK)
+		return 0;
+	int32 val = 0;
+	ssize_t rd = node.ReadAttr(attrName, B_INT32_TYPE, 0, &val, sizeof(val));
+	return rd == (ssize_t)sizeof(val) ? val : 0;
+}
+
+void
+BookWindow::_SaveAttrInt(const char* path, const char* attrName, int32 value)
+{
+	BNode node(path);
+	if (node.InitCheck() == B_OK)
+		node.WriteAttr(attrName, B_INT32_TYPE, 0, &value, sizeof(value));
+}
+
+bool
+BookWindow::QuitRequested()
+{
+	_SaveSettings();
+	be_app->PostMessage(B_QUIT_REQUESTED);
+	return true;
+}
+
+void
+BookWindow::_LoadSettings()
+{
+	BPath p;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &p) != B_OK)
+		return;
+	p.Append("InkLeaf_settings");
+	BFile file(p.Path(), B_READ_ONLY);
+	BMessage msg;
+	if (file.InitCheck() != B_OK || msg.Unflatten(&file) != B_OK)
+		return;
+	BRect savedFrame;
+	if (msg.FindRect("windowFrame", &savedFrame) == B_OK
+		&& savedFrame.IsValid() && savedFrame.Width() >= 420.0f
+		&& savedFrame.Height() >= 300.0f) {
+		BScreen screen(this);
+		if (screen.Frame().Intersects(savedFrame)) {
+			MoveTo(savedFrame.LeftTop());
+			ResizeTo(savedFrame.Width(), savedFrame.Height());
+		}
+	}
+	float fontSize = 15.0f;
+	if (msg.FindFloat("fontSize", &fontSize) == B_OK)
+		fPageView->SetFontSize(fontSize);
+	int32 theme = 0;
+	if (msg.FindInt32("theme", &theme) == B_OK && theme >= 0 && theme <= 2)
+		fPageView->SetTheme(static_cast<PaperTheme>(theme));
+	bool spread = true;
+	if (msg.FindBool("spread", &spread) == B_OK) {
+		fPageView->SetSpreadEnabled(spread);
+		fSpreadButton->SetActive(spread);
+	}
+	fRecentPaths.clear();
+	BString rp;
+	for (int32 i = 0; msg.FindString("recent", i, &rp) == B_OK; ++i)
+		fRecentPaths.push_back(rp);
+}
+
+void
+BookWindow::_SaveSettings()
+{
+	BPath p;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &p) != B_OK)
+		return;
+	p.Append("InkLeaf_settings");
+	BMessage msg;
+	msg.AddRect("windowFrame", fFocusMode && fSavedWindowFrame.IsValid() ? fSavedWindowFrame : Frame());
+	msg.AddFloat("fontSize", fPageView->FontSize());
+	msg.AddInt32("theme", static_cast<int32>(fPageView->Theme()));
+	msg.AddBool("spread", fPageView->SpreadEnabled());
+	for (const BString& rp : fRecentPaths)
+		msg.AddString("recent", rp.String());
+	BFile file(p.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	if (file.InitCheck() == B_OK)
+		msg.Flatten(&file);
+}
+
+void
+BookWindow::_FindNext()
+{
+	const char* q = fFindInput->Text();
+	if (q == NULL || q[0] == '\0' || fCurrentBook.chapters.empty())
+		return;
+	int32 startCh = fCurrentChapter >= 0 ? fCurrentChapter : 0;
+	int32 pg = fPageView->FindTextOnPage(q, fPageView->CurrentPage() + 1);
+	if (pg >= 0) { fPageView->GoToPage(pg); return; }
+	BString needle(q);
+	needle.ToLower();
+	size_t total = fCurrentBook.chapters.size();
+	for (size_t step = 1; step <= total; ++step) {
+		int32 idx = static_cast<int32>((startCh + step) % total);
+		BString hay(fCurrentBook.chapters[idx].plainText);
+		hay.ToLower();
+		if (hay.FindFirst(needle) != B_ERROR) {
+			fPendingPage = 0;
+			fTocView->Select(idx);
+			int32 hit = fPageView->FindTextOnPage(q, 0);
+			if (hit >= 0) fPageView->GoToPage(hit);
+			return;
+		}
+	}
+}
+
+void
+BookWindow::_ToggleBookmark()
+{
+	if (fCurrentPath.IsEmpty() || fCurrentChapter < 0)
+		return;
+	BNode node(fCurrentPath.String());
+	if (node.InitCheck() != B_OK)
+		return;
+	BString raw;
+	node.ReadAttrString("InkLeaf:bookmarks", &raw);
+	BString key;
+	key.SetToFormat("%d:%d", (int)fCurrentChapter, (int)fPageView->CurrentPage());
+	BString updated;
+	bool removed = false;
+	int32 pos = 0;
+	while (pos < raw.Length()) {
+		int32 comma = raw.FindFirst(',', pos);
+		BString tok;
+		int32 ln = (comma == B_ERROR ? raw.Length() : comma) - pos;
+		raw.CopyInto(tok, pos, ln);
+		pos = (comma == B_ERROR) ? raw.Length() : comma + 1;
+		if (tok.Length() == 0) continue;
+		if (tok == key) { removed = true; continue; }
+		if (updated.Length() > 0) updated << ",";
+		updated << tok;
+	}
+	if (!removed) {
+		if (updated.Length() > 0) updated << ",";
+		updated << key;
+	}
+	node.WriteAttrString("InkLeaf:bookmarks", &updated);
+	fPageLabel->SetText(removed ? Tr("Usunięto zakładkę", "Bookmark removed") : Tr("Dodano zakładkę", "Bookmark added"));
+}
+
+void
+BookWindow::_JumpNextBookmark()
+{
+	if (fCurrentPath.IsEmpty())
+		return;
+	BNode node(fCurrentPath.String());
+	BString raw;
+	if (node.InitCheck() != B_OK || node.ReadAttrString("InkLeaf:bookmarks", &raw) != B_OK
+		|| raw.Length() == 0)
+		return;
+	BString cur;
+	cur.SetToFormat("%d:%d", (int)fCurrentChapter, (int)fPageView->CurrentPage());
+	BString first, pick;
+	bool takeNext = false;
+	int32 pos = 0;
+	while (pos < raw.Length()) {
+		int32 comma = raw.FindFirst(',', pos);
+		BString tok;
+		int32 ln = (comma == B_ERROR ? raw.Length() : comma) - pos;
+		raw.CopyInto(tok, pos, ln);
+		pos = (comma == B_ERROR) ? raw.Length() : comma + 1;
+		if (tok.Length() == 0) continue;
+		if (first.Length() == 0) first = tok;
+		if (takeNext && pick.Length() == 0) pick = tok;
+		if (tok == cur) takeNext = true;
+	}
+	if (pick.Length() == 0) pick = first;
+	int ch = 0, pg = 0;
+	if (sscanf(pick.String(), "%d:%d", &ch, &pg) == 2
+		&& ch >= 0 && (size_t)ch < fCurrentBook.chapters.size()) {
+		fPendingPage = pg;
+		fTocView->Select(ch);
+		fPageView->GoToPage(pg);
+	}
+}
+
+void
+BookWindow::_ToggleFocusMode()
+{
+	fFocusMode = !fFocusMode;
+	if (fFocusMode) {
+		fSavedWindowFrame = Frame();
+		if (!fMenuBar->IsHidden()) fMenuBar->Hide();
+		if (!fToolBar->IsHidden()) fToolBar->Hide();
+		if (!fFindBar->IsHidden()) fFindBar->Hide();
+		if (!fTocPane->IsHidden()) fTocPane->Hide();
+		SetLook(B_BORDERED_WINDOW_LOOK);
+		BRect scr = BScreen(this).Frame();
+		MoveTo(scr.LeftTop());
+		ResizeTo(scr.Width(), scr.Height());
+	} else {
+		SetLook(B_TITLED_WINDOW_LOOK);
+		if (fSavedWindowFrame.IsValid()) {
+			MoveTo(fSavedWindowFrame.LeftTop());
+			ResizeTo(fSavedWindowFrame.Width(), fSavedWindowFrame.Height());
+		}
+		if (fMenuBar->IsHidden()) fMenuBar->Show();
+		if (fToolBar->IsHidden()) fToolBar->Show();
+		if (fTocButton->Value() == B_CONTROL_OFF && fTocPane->IsHidden()) fTocPane->Show();
+	}
+	Activate(true);
+	fPageView->MakeFocus(true);
+}
+
+void
+BookWindow::_AddRecent(const char* path)
+{
+	BString item(path);
+	for (auto it = fRecentPaths.begin(); it != fRecentPaths.end(); ) {
+		if (*it == item) it = fRecentPaths.erase(it);
+		else ++it;
+	}
+	fRecentPaths.insert(fRecentPaths.begin(), item);
+	if (fRecentPaths.size() > 8)
+		fRecentPaths.resize(8);
+	_RebuildRecentMenu();
+	_SaveSettings();
+}
+
+void
+BookWindow::_RebuildRecentMenu()
+{
+	if (fRecentMenu == NULL)
+		return;
+	while (fRecentMenu->CountItems() > 0)
+		delete fRecentMenu->RemoveItem((int32)0);
+	if (fRecentPaths.empty()) {
+		BMenuItem* empty = new BMenuItem(Tr("(Brak)", "(Empty)"), NULL);
+		empty->SetEnabled(false);
+		fRecentMenu->AddItem(empty);
+		return;
+	}
+	for (const BString& rp : fRecentPaths) {
+		BPath p(rp.String());
+		BMessage* m = new BMessage(kMsgOpenRecent);
+		m->AddString("path", rp.String());
+		fRecentMenu->AddItem(new IconMenuItem(p.Leaf(), InkIcon::kRecent, m));
+	}
+	fRecentMenu->AddSeparatorItem();
+	fRecentMenu->AddItem(new IconMenuItem(Tr("Wyczyść listę", "Clear List"), InkIcon::kQuit,
+		new BMessage(kMsgClearRecent)));
+}

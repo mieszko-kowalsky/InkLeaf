@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://w3.org" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="6" y="13" width="52" height="40" rx="4" fill="#3B2E22" stroke="#1E1610" stroke-width="2"/>
+  <path d="M10 16 L31 19 L31 49 L10 46 Z" fill="#FBF6EA" stroke="#C8BFA8" stroke-width="1.5"/>
+  <path d="M54 16 L33 19 L33 49 L54 46 Z" fill="#F4ECDA" stroke="#C8BFA8" stroke-width="1.5"/>
+  <rect x="31" y="18" width="2" height="32" fill="#B5A88F"/>
+  <line x1="14" y1="24" x2="27" y2="26" stroke="#8C7E6A" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="14" y1="30" x2="27" y2="32" stroke="#8C7E6A" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="14" y1="36" x2="25" y2="37.5" stroke="#8C7E6A" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="37" y1="26" x2="50" y2="24" stroke="#8C7E6A" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="37" y1="32" x2="50" y2="30" stroke="#8C7E6A" stroke-width="1.5" stroke-linecap="round"/>
+  <polygon points="43,17 48,16.4 48,35 45.5,32.5 43,35" fill="#9C3D2E"/>
+</svg>
