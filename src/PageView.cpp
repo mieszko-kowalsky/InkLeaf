@@ -32,13 +32,9 @@ DrawHighlightRect(BView* v, const BFont& font, const BString& rawLine,
 	if (term.Length() == 0)
 		return;
 	BString clean = StripStyleBytes(rawLine);
-	BString lowLine(clean);
-	BString lowTerm(term);
-	lowLine.ToLower();
-	lowTerm.ToLower();
 	int32 from = 0;
-	while (from < lowLine.Length()) {
-		int32 hit = lowLine.FindFirst(lowTerm, from);
+	while (from < clean.Length()) {
+		int32 hit = clean.IFindFirst(term, from);
 		if (hit == B_ERROR)
 			break;
 		BString prefix, match;
@@ -608,9 +604,8 @@ PageView::FindTextOnPage(const char* needle, int32 startPage) const
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] < startPage)
 			continue;
-		BString line(fLines[i]);
-		line.ToLower();
-		if (line.FindFirst(q) != B_ERROR)
+		BString line = StripStyleBytes(fLines[i]);
+		if (line.IFindFirst(q) != B_ERROR)
 			return fLinePage[i];
 	}
 	return -1;

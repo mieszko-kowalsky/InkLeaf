@@ -90,12 +90,13 @@ public:
 BookWindow::BookWindow()
 	:
 	BWindow(BRect(80, 60, 1140, 760), "InkLeaf", B_TITLED_WINDOW,
-		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
+		B_ASYNCHRONOUS_CONTROLS),
 	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fTocView(NULL), fPageView(NULL),
 	fTocButton(NULL), fSpreadButton(NULL), fPrevButton(NULL),
 	fNextButton(NULL), fPageLabel(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
 	fCurrentChapter(-1), fPendingPage(0)
 {
+	SetSizeLimits(480.0f, 8192.0f, 320.0f, 8192.0f);
 	_BuildUI();
 }
 
@@ -195,6 +196,7 @@ BookWindow::_BuildUI()
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
 
 	fPageView = new PageView("pageView");
+	fPageView->SetExplicitMinSize(BSize(260.0f, 220.0f));
 	fPageView->SetChapterText("InkLeaf", "Start",
 		Tr("Witaj w InkLeaf.\n\nKliknij ikonę folderu (Cmd+O), aby otworzyć EPUB lub MOBI.", "Welcome to InkLeaf.\n\nClick the folder icon (Cmd+O) to open an EPUB or MOBI."));
 
@@ -689,8 +691,8 @@ BookWindow::_FindNext()
 		BString hay(fCurrentBook.chapters[idx].plainText);
 		hay.ToLower();
 		if (hay.FindFirst(needle) != B_ERROR) {
-			fPendingPage = 0;
-			fTocView->Select(idx);
+			_DisplayChapter(idx, 0);
+			fTocView->Select(idx, false);
 			int32 hit = fPageView->FindTextOnPage(q, 0);
 			if (hit >= 0) fPageView->GoToPage(hit);
 			return;
