@@ -412,7 +412,7 @@ BookLoader::DetectFormat(const char* path)
 	leaf.ToLower();
 	if (leaf.EndsWith(".epub"))
 		return BookFormat::kEpub;
-	if (leaf.EndsWith(".mobi") || leaf.EndsWith(".prc"))
+	if (leaf.EndsWith(".mobi") || leaf.EndsWith(".prc") || leaf.EndsWith(".azw3"))
 		return BookFormat::kMobi;
 	return BookFormat::kUnknown;
 }

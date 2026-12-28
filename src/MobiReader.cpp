@@ -1,4 +1,5 @@
 #include "MobiReader.h"
+#include "HuffCdic.h"
 
 #include <cstdint>
 #include <cstring>
@@ -98,7 +99,15 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		offsets[r] = ReadBE32(&buf[78 + r * 8]);
 	offsets[numRecords] = static_cast<uint32_t>(buf.size());
 
-	uint32_t rec0 = offsets[0];
+	uint32_t rec0Idx = 0;
+	for (uint16_t r = 1; r < numRecords; ++r) {
+		uint32_t a = offsets[r], b = offsets[r + 1];
+		if (b - a >= 8 && std::memcmp(&buf[a], "BOUNDARY", 8) == 0 && r + 1 < numRecords) {
+			rec0Idx = r + 1;
+			break;
+		}
+	}
+	uint32_t rec0 = offsets[rec0Idx];
 	if (rec0 + 16 > buf.size()) {
 		outError = "Brak nagłówka PalmDOC w rekordzie 0.";
 		return false;
@@ -110,7 +119,7 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		outError = "Plik MOBI jest zabezpieczony DRM.";
 		return false;
 	}
-	if (compression != 1 && compression != 2) {
+	if (compression != 1 && compression != 2 && compression != 17480) {
 		outError = "Nieobsługiwana kompresja MOBI (wymagany PalmDOC/brak).";
 		return false;
 	}
@@ -119,7 +128,18 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 	uint16_t last = textRecords;
 	if (last >= numRecords)
 		last = static_cast<uint16_t>(numRecords - 1);
-	for (uint16_t r = 1; r <= last; ++r) {
+	HuffCdicDecoder huff;
+	bool huffReady = false;
+	if (compression == 17480 && rec0 + 120 <= buf.size()) {
+		uint32_t hIdx = rec0Idx + ReadBE32(&buf[rec0 + 112]);
+		uint32_t hCnt = ReadBE32(&buf[rec0 + 116]);
+		huffReady = huff.Init(buf, offsets, hIdx, hCnt);
+	}
+	uint32_t firstText = rec0Idx + 1;
+	uint32_t endText = rec0Idx + textRecords;
+	if (endText >= numRecords)
+		endText = numRecords - 1;
+	for (uint32_t r = firstText; r <= endText; ++r) {
 		uint32_t a = offsets[r];
 		uint32_t b = offsets[r + 1];
 		if (a >= b || b > buf.size())
@@ -127,8 +147,10 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		size_t len = b - a;
 		if (compression == 1)
 			outHtml.append(reinterpret_cast<const char*>(&buf[a]), len);
-		else
+		else if (compression == 2)
 			DecompressPalmDoc(&buf[a], len, outHtml);
+		else if (huffReady)
+			huff.Decode(&buf[a], len, outHtml);
 	}
 	uint32_t textEncoding = 65001;
 	if (rec0 + 32 <= buf.size()

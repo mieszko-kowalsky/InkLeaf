@@ -38,7 +38,7 @@ public:
 		BString name(ref->name);
 		name.ToLower();
 		return name.EndsWith(".epub") || name.EndsWith(".mobi")
-			|| name.EndsWith(".prc");
+			|| name.EndsWith(".prc") || name.EndsWith(".azw3");
 	}
 };
 
