@@ -99,19 +99,19 @@ BookWindow::_BuildUI()
 	menuBar->AddItem(viewMenu);
 
 	IconButton* openBtn = new IconButton("openBtn", InkIcon::kOpen,
-		Tr("Otwórz książkę (Alt+O)", "Open Book (Alt+O)"), new BMessage(kMsgOpenBook));
+		TipWithKey("Otwórz książkę", "Open Book", "O").String(), new BMessage(kMsgOpenBook));
 	fTocButton = new IconButton("tocBtn", InkIcon::kToc,
-		Tr("Spis treści (Alt+T)", "Table of Contents (Alt+T)"), new BMessage(kMsgToggleToc));
+		TipWithKey("Spis treści", "Table of Contents", "T").String(), new BMessage(kMsgToggleToc));
 	fTocButton->SetActive(true);
 	fSpreadButton = new IconButton("spreadBtn", InkIcon::kSpread,
-		Tr("Widok 1 / 2 stron (Alt+D)", "1 / 2 Page View (Alt+D)"), new BMessage(kMsgToggleSpread));
+		TipWithKey("Widok 1 / 2 stron", "1 / 2 Page View", "D").String(), new BMessage(kMsgToggleSpread));
 	fSpreadButton->SetActive(true);
 	IconButton* fontDownBtn = new IconButton("fontDownBtn", InkIcon::kFontSmaller,
-		Tr("Zmniejsz czcionkę (Alt+-)", "Smaller Font (Alt+-)"), new BMessage(kMsgFontSmaller));
+		TipWithKey("Zmniejsz czcionkę", "Smaller Font", "-").String(), new BMessage(kMsgFontSmaller));
 	IconButton* fontUpBtn = new IconButton("fontUpBtn", InkIcon::kFontLarger,
-		Tr("Powiększ czcionkę (Alt++)", "Larger Font (Alt++)"), new BMessage(kMsgFontLarger));
+		TipWithKey("Powiększ czcionkę", "Larger Font", "+").String(), new BMessage(kMsgFontLarger));
 	IconButton* themeBtn = new IconButton("themeBtn", InkIcon::kTheme,
-		Tr("Motyw papieru (Alt+M)", "Paper Theme (Alt+M)"), new BMessage(kMsgCycleTheme));
+		TipWithKey("Motyw papieru", "Paper Theme", "M").String(), new BMessage(kMsgCycleTheme));
 
 	BView* toolBar = new BView("toolBar", 0);
 	fToolBar = toolBar;
@@ -120,13 +120,13 @@ BookWindow::_BuildUI()
 		.Add(openBtn).Add(fTocButton).Add(fSpreadButton)
 		.AddStrut(8).Add(fontDownBtn).Add(fontUpBtn).Add(themeBtn).AddStrut(8)
 		.Add(new IconButton("findBtn", InkIcon::kSearch,
-			Tr("Szukaj w książce (Alt+F)", "Find in Book (Alt+F)"), new BMessage(kMsgToggleFind)))
+			TipWithKey("Szukaj w książce", "Find in Book", "F").String(), new BMessage(kMsgToggleFind)))
 		.Add(new IconButton("bmkBtn", InkIcon::kBookmark,
-			Tr("Dodaj / usuń zakładkę (Alt+B)", "Toggle Bookmark (Alt+B)"), new BMessage(kMsgToggleBookmark)))
+			TipWithKey("Dodaj / usuń zakładkę", "Toggle Bookmark", "B").String(), new BMessage(kMsgToggleBookmark)))
 		.Add(new IconButton("bmkNextBtn", InkIcon::kBookmarkNext,
-			Tr("Następna zakładka (Alt+G)", "Next Bookmark (Alt+G)"), new BMessage(kMsgNextBookmark)))
+			TipWithKey("Następna zakładka", "Next Bookmark", "G").String(), new BMessage(kMsgNextBookmark)))
 		.Add(new IconButton("focusBtn", InkIcon::kFocus,
-			Tr("Tryb skupienia (Alt+Enter)", "Focus Mode (Alt+Enter)"), new BMessage(kMsgToggleFocus)))
+			TipWithKey("Tryb skupienia", "Focus Mode", "Enter").String(), new BMessage(kMsgToggleFocus)))
 		.AddGlue();
 
 	fTocView = new BListView("tocView");
@@ -136,7 +136,7 @@ BookWindow::_BuildUI()
 
 	fPageView = new PageView("pageView");
 	fPageView->SetChapterText("InkLeaf", "Start",
-		Tr("Witaj w InkLeaf.\n\nKliknij ikonę folderu (Alt+O), aby otworzyć EPUB lub MOBI.", "Welcome to InkLeaf.\n\nClick the folder icon (Alt+O) to open an EPUB or MOBI."));
+		Tr("Witaj w InkLeaf.\n\nKliknij ikonę folderu (Cmd+O), aby otworzyć EPUB lub MOBI.", "Welcome to InkLeaf.\n\nClick the folder icon (Cmd+O) to open an EPUB or MOBI."));
 
 	fPrevButton = new IconButton("prevPage", InkIcon::kPrev,
 		Tr("Poprzednia strona (←)", "Previous Page (←)"), new BMessage(kMsgPrevPage), 26.0f);

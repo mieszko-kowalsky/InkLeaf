@@ -15,16 +15,16 @@
 
 | Shortcut | Action |
 | --- | --- |
-| `Alt+O` | Open book |
-| `Alt+T` | Toggle table of contents |
-| `Alt+D` | Toggle 1 / 2 page view |
-| `Alt+-` / `Alt++` | Decrease / increase font size |
-| `Alt+M` | Cycle paper theme |
-| `Alt+F` | Find in book (`Esc` closes search bar) |
-| `Alt+B` / `Alt+G` | Toggle bookmark / jump to next bookmark |
-| `Alt+Enter` | Toggle fullscreen focus mode (`Esc` exits) |
+| `Cmd+O` | Open book |
+| `Cmd+T` | Toggle table of contents |
+| `Cmd+D` | Toggle 1 / 2 page view |
+| `Cmd+-` / `Cmd++` | Decrease / increase font size |
+| `Cmd+M` | Cycle paper theme |
+| `Cmd+F` | Find in book (`Esc` closes search bar) |
+| `Cmd+B` / `Cmd+G` | Toggle bookmark / jump to next bookmark |
+| `Cmd+Enter` | Toggle fullscreen focus mode (`Esc` exits) |
 | `←` / `→`, `Space`, `Page Up` / `Page Down` | Previous / next page |
-| `Alt+Q` | Quit |
+| `Cmd+Q` | Quit |
 
 ## Build & Packaging on Haiku
 
