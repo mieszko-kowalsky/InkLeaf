@@ -474,7 +474,13 @@ BookWindow::MessageReceived(BMessage* message)
 			break;
 		}
 		case kMsgDoFind: _FindNext(); break;
-		case kMsgToggleBookmark: _ToggleBookmark(); break;
+		case kMsgToggleBookmark:
+		{
+			int32 off = 0;
+			message->FindInt32("offset", &off);
+			_ToggleBookmark(off);
+			break;
+		}
 		case 'obmk':
 			if (!fCurrentPath.IsEmpty())
 				(new BookmarksWindow(BMessenger(this), fCurrentPath.String(),
@@ -814,7 +820,7 @@ BookWindow::_SyncBookmarkVisual()
 }
 
 void
-BookWindow::_ToggleBookmark()
+BookWindow::_ToggleBookmark(int32 pageOffset)
 {
 	if (fCurrentPath.IsEmpty() || fCurrentChapter < 0)
 		return;
@@ -824,7 +830,9 @@ BookWindow::_ToggleBookmark()
 	BString raw;
 	raw = ReadBookmarksAttr(fCurrentPath.String());
 	BString key;
-	key.SetToFormat("%d:%d", (int)fCurrentChapter, (int)fPageView->CurrentPage());
+	int32 targetPage = fPageView->CurrentPage() + pageOffset;
+	if (targetPage >= fPageView->PageCount()) return;
+	key.SetToFormat("%d:%d", (int)fCurrentChapter, (int)targetPage);
 	BString updated;
 	bool removed = false;
 	int32 pos = 0;

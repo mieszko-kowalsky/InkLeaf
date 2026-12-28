@@ -696,6 +696,24 @@ PageView::MouseDown(BPoint where)
 			return;
 		}
 	}
+	BRect lSheet, rSheet;
+	_ComputeSheets(lSheet, rSheet);
+	BRect lCorner(lSheet.right - 44.0f, lSheet.top, lSheet.right, lSheet.top + 44.0f);
+	if (lCorner.Contains(where)) {
+		BMessage bm('tbmk');
+		bm.AddInt32("offset", 0);
+		Window()->PostMessage(&bm);
+		return;
+	}
+	if (rSheet.IsValid() && fCurrentPage + 1 < fTotalPages) {
+		BRect rCorner(rSheet.right - 44.0f, rSheet.top, rSheet.right, rSheet.top + 44.0f);
+		if (rCorner.Contains(where)) {
+			BMessage bm('tbmk');
+			bm.AddInt32("offset", 1);
+			Window()->PostMessage(&bm);
+			return;
+		}
+	}
 	float mid = Bounds().Width() * 0.5f;
 	BRect leftSheet, rightSheet;
 	_ComputeSheets(leftSheet, rightSheet);

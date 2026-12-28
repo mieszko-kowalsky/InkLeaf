@@ -54,7 +54,7 @@ private:
 	void _SaveSettings();
 	void _FindNext();
 	void _SyncBookmarkVisual();
-	void _ToggleBookmark();
+	void _ToggleBookmark(int32 pageOffset = 0);
 	void _JumpNextBookmark();
 	void _ToggleFocusMode();
 	void _AddRecent(const char* path);
