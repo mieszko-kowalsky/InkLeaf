@@ -38,6 +38,13 @@ public:
 	void CycleTheme();
 	void SetFontSize(float size);
 	void SetTheme(PaperTheme theme);
+	void CycleFontFamily();
+	void CycleLineSpacing();
+	void CycleMargins();
+	void SetTypography(int32 familyIdx, float extraLeading, float marginX);
+	int32 FontFamilyIndex() const { return fFontFamilyIdx; }
+	float ExtraLeading() const { return fExtraLeading; }
+	float MarginX() const { return fMarginX; }
 	int32 FindTextOnPage(const char* needle, int32 startPage = 0) const;
 	void GoToPage(int32 page);
 	float FontSize() const { return fFontSize; }
@@ -65,6 +72,9 @@ private:
 	BFont fHeadingFont;
 	BFont fMetaFont;
 	float fFontSize;
+	int32 fFontFamilyIdx;
+	float fExtraLeading;
+	float fMarginX;
 	bool fSpreadEnabled;
 	PaperTheme fTheme;
 	std::vector<BString> fLines;

@@ -96,6 +96,9 @@ PageView::PageView(const char* name)
 	BView(name, B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE
 		| B_NAVIGABLE),
 	fFontSize(15.0f),
+	fFontFamilyIdx(0),
+	fExtraLeading(6.0f),
+	fMarginX(38.0f),
 	fSpreadEnabled(true),
 	fTheme(PaperTheme::kCream),
 	fTotalPages(1),
@@ -118,7 +121,9 @@ PageView::~PageView()
 void
 PageView::_SyncFonts()
 {
-	fBodyFont.SetFamilyAndStyle("Noto Serif", "Regular");
+	const char* families[3] = { "Noto Serif", "Noto Sans", "Noto Sans Mono" };
+	int32 idx = (fFontFamilyIdx >= 0 && fFontFamilyIdx < 3) ? fFontFamilyIdx : 0;
+	fBodyFont.SetFamilyAndStyle(families[idx], "Regular");
 	fBodyFont.SetSize(fFontSize);
 	fItalicFont = fBodyFont;
 	fItalicFont.SetFace(B_ITALIC_FACE);
@@ -180,8 +185,8 @@ PageView::_ComputeSheets(BRect& leftSheet, BRect& rightSheet) const
 BRect
 PageView::_TextRect(const BRect& sheet) const
 {
-	return BRect(sheet.left + 38.0f, sheet.top + 48.0f,
-		sheet.right - 38.0f, sheet.bottom - 44.0f);
+	return BRect(sheet.left + fMarginX, sheet.top + 48.0f,
+		sheet.right - fMarginX, sheet.bottom - 44.0f);
 }
 
 void
@@ -200,7 +205,7 @@ PageView::_Paginate()
 
 	font_height fh;
 	fBodyFont.GetHeight(&fh);
-	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + 6.0f;
+	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading;
 	int32 linesPerPage = static_cast<int32>(textRect.Height() / lineStep);
 	if (linesPerPage < 1)
 		linesPerPage = 1;
@@ -437,7 +442,7 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 	SetHighColor(ink);
 	font_height fh;
 	fBodyFont.GetHeight(&fh);
-	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + 6.0f;
+	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading;
 	float y = textRect.top + fh.ascent;
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
@@ -645,4 +650,44 @@ PageView::MouseDown(BPoint where)
 		Window()->PostMessage('prev');
 	else if (where.x > mid * 1.15f)
 		Window()->PostMessage('next');
+}
+
+void
+PageView::CycleFontFamily()
+{
+	fFontFamilyIdx = (fFontFamilyIdx + 1) % 3;
+	_SyncFonts();
+	_Paginate();
+	Invalidate();
+	_NotifyPageChanged();
+}
+
+void
+PageView::CycleLineSpacing()
+{
+	fExtraLeading = (fExtraLeading < 5.0f) ? 6.0f : ((fExtraLeading < 9.0f) ? 10.0f : 3.0f);
+	_Paginate();
+	Invalidate();
+	_NotifyPageChanged();
+}
+
+void
+PageView::CycleMargins()
+{
+	fMarginX = (fMarginX < 30.0f) ? 38.0f : ((fMarginX < 50.0f) ? 58.0f : 22.0f);
+	_Paginate();
+	Invalidate();
+	_NotifyPageChanged();
+}
+
+void
+PageView::SetTypography(int32 familyIdx, float extraLeading, float marginX)
+{
+	fFontFamilyIdx = (familyIdx >= 0 && familyIdx < 3) ? familyIdx : 0;
+	fExtraLeading = (extraLeading >= 2.0f && extraLeading <= 16.0f) ? extraLeading : 6.0f;
+	fMarginX = (marginX >= 16.0f && marginX <= 90.0f) ? marginX : 38.0f;
+	_SyncFonts();
+	_Paginate();
+	Invalidate();
+	_NotifyPageChanged();
 }

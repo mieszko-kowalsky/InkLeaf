@@ -88,6 +88,12 @@ BookWindow::_BuildUI()
 		new BMessage(kMsgFontLarger), '+'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Motyw papieru", "Paper Theme"), InkIcon::kTheme,
 		new BMessage(kMsgCycleTheme), 'M'));
+	viewMenu->AddItem(new BMenuItem(Tr("Krój czcionki", "Font Family"),
+		new BMessage('cfnt'), 'K'));
+	viewMenu->AddItem(new BMenuItem(Tr("Interlinia", "Line Spacing"),
+		new BMessage('clsp'), 'L'));
+	viewMenu->AddItem(new BMenuItem(Tr("Marginesy", "Margins"),
+		new BMessage('cmrg'), 'J'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Szukaj w książce…", "Find in Book…"), InkIcon::kSearch,
 		new BMessage(kMsgToggleFind), 'F'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Dodaj / usuń zakładkę", "Toggle Bookmark"), InkIcon::kBookmark,
@@ -295,6 +301,9 @@ BookWindow::MessageReceived(BMessage* message)
 		case kMsgFontSmaller: fPageView->AdjustFontSize(-1.0f); break;
 		case kMsgFontLarger: fPageView->AdjustFontSize(1.0f); break;
 		case kMsgCycleTheme: fPageView->CycleTheme(); break;
+		case 'cfnt': fPageView->CycleFontFamily(); break;
+		case 'clsp': fPageView->CycleLineSpacing(); break;
+		case 'cmrg': fPageView->CycleMargins(); break;
 		case kMsgToggleFind:
 			if (fFindBar->IsHidden()) { fFindBar->Show(); fFindInput->MakeFocus(true); }
 			else { fFindBar->Hide(); fPageView->MakeFocus(true); }
@@ -464,6 +473,12 @@ BookWindow::_LoadSettings()
 	float fontSize = 15.0f;
 	if (msg.FindFloat("fontSize", &fontSize) == B_OK)
 		fPageView->SetFontSize(fontSize);
+	int32 fam = 0;
+	float lead = 6.0f, mrg = 38.0f;
+	msg.FindInt32("fontFamily", &fam);
+	msg.FindFloat("extraLeading", &lead);
+	msg.FindFloat("marginX", &mrg);
+	fPageView->SetTypography(fam, lead, mrg);
 	int32 theme = 0;
 	if (msg.FindInt32("theme", &theme) == B_OK && theme >= 0 && theme <= 2)
 		fPageView->SetTheme(static_cast<PaperTheme>(theme));
@@ -488,6 +503,9 @@ BookWindow::_SaveSettings()
 	BMessage msg;
 	msg.AddRect("windowFrame", fFocusMode && fSavedWindowFrame.IsValid() ? fSavedWindowFrame : Frame());
 	msg.AddFloat("fontSize", fPageView->FontSize());
+	msg.AddInt32("fontFamily", fPageView->FontFamilyIndex());
+	msg.AddFloat("extraLeading", fPageView->ExtraLeading());
+	msg.AddFloat("marginX", fPageView->MarginX());
 	msg.AddInt32("theme", static_cast<int32>(fPageView->Theme()));
 	msg.AddBool("spread", fPageView->SpreadEnabled());
 	for (const BString& rp : fRecentPaths)
