@@ -311,9 +311,9 @@ LibraryWindow::_OpenSelected()
 	msg.AddString("path", fPaths[idx].String());
 	fCancelScan = true;
 	Hide();
-	Sync();
-	fTarget.SendMessage(&msg);
-	PostMessage(B_QUIT_REQUESTED);
+	Flush();
+	fTarget.SendMessage(&msg, static_cast<BHandler*>(NULL), 0);
+	Quit();
 }
 
 void
