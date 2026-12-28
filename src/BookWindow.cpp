@@ -24,6 +24,49 @@ static const char* kAttrChapter = "InkLeaf:chapter";
 static const char* kAttrPage = "InkLeaf:page";
 static const uint32 kMsgPageChanged = 'pgch';
 
+class TocListView : public BListView {
+public:
+	TocListView(const char* name) : BListView(name) {}
+
+	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage* drag)
+	{
+		BListView::MouseMoved(where, transit, drag);
+		if (transit == B_EXITED_VIEW) {
+			SetToolTip((const char*)NULL);
+			return;
+		}
+		int32 idx = IndexOf(where);
+		BStringItem* item = idx >= 0
+			? dynamic_cast<BStringItem*>(ItemAt(idx)) : NULL;
+		SetToolTip(item != NULL ? item->Text() : NULL);
+	}
+};
+
+class TocItem : public BStringItem {
+public:
+	TocItem(const char* text) : BStringItem(text) {}
+
+	virtual void DrawItem(BView* owner, BRect frame, bool complete)
+	{
+		if (IsSelected() || complete) {
+			rgb_color bg = IsSelected()
+				? ui_color(B_LIST_SELECTED_BACKGROUND_COLOR)
+				: owner->ViewColor();
+			owner->SetLowColor(bg);
+			owner->FillRect(frame, B_SOLID_LOW);
+		}
+		owner->SetHighColor(IsSelected()
+			? ui_color(B_LIST_SELECTED_ITEM_TEXT_COLOR)
+			: ui_color(B_LIST_ITEM_TEXT_COLOR));
+		BString label(Text());
+		owner->TruncateString(&label, B_TRUNCATE_END, frame.Width() - 10.0f);
+		font_height fh;
+		owner->GetFontHeight(&fh);
+		float y = frame.top + (frame.Height() + fh.ascent - fh.descent) * 0.5f;
+		owner->DrawString(label.String(), BPoint(frame.left + 4.0f, y));
+	}
+};
+
 class BookRefFilter : public BRefFilter {
 public:
 	virtual bool Filter(const entry_ref* ref, BNode* node,
@@ -142,7 +185,7 @@ BookWindow::_BuildUI()
 			TipWithKey("Tryb skupienia", "Focus Mode", "Enter").String(), new BMessage(kMsgToggleFocus)))
 		.AddGlue();
 
-	fTocView = new BListView("tocView");
+	fTocView = new TocListView("tocView");
 	fTocView->SetSelectionMessage(new BMessage(kMsgSelectChapter));
 	fTocPane = new BScrollView("tocScroll", fTocView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
@@ -437,7 +480,7 @@ BookWindow::OpenPath(const char* path)
 	while (fTocView->CountItems() > 0)
 		delete fTocView->RemoveItem((int32)0);
 	for (const BookChapter& chapter : fCurrentBook.chapters)
-		fTocView->AddItem(new BStringItem(chapter.title.String()));
+		fTocView->AddItem(new TocItem(chapter.title.String()));
 	BString title("InkLeaf — ");
 	title << fCurrentBook.title;
 	if (!fCurrentBook.author.IsEmpty())
