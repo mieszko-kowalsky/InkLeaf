@@ -6,6 +6,7 @@
 #include <Node.h>
 #include <ScrollView.h>
 #include <cstdio>
+#include <cstring>
 
 static const uint32 kMsgBmkJump = 'bmjp';
 static const uint32 kMsgBmkDel = 'bmdl';
@@ -60,7 +61,10 @@ BookmarksWindow::_Reload()
 		fEntries.push_back({ch, pg});
 		BString snip, notes, prefix;
 		prefix.SetToFormat("%d:%d=", ch, pg);
-		node.ReadAttrString("InkLeaf:bookmark_notes", &notes);
+		char nbuf[8192];
+		std::memset(nbuf, 0, sizeof(nbuf));
+		ssize_t nn = node.ReadAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0, nbuf, sizeof(nbuf) - 1);
+		if (nn > 0) notes.SetTo(nbuf, static_cast<int32>(nn));
 		int32 hit = notes.FindFirst(prefix);
 		if (hit != B_ERROR) {
 			int32 vs = hit + prefix.Length();

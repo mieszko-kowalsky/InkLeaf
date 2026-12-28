@@ -853,7 +853,10 @@ BookWindow::_ToggleBookmark(int32 pageOffset)
 	}
 	WriteBookmarksAttr(fCurrentPath.String(), updated);
 	BString notes;
-	node.ReadAttrString("InkLeaf:bookmark_notes", &notes);
+	char nbuf[8192];
+	std::memset(nbuf, 0, sizeof(nbuf));
+	ssize_t nn = node.ReadAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0, nbuf, sizeof(nbuf) - 1);
+	if (nn > 0) notes.SetTo(nbuf, static_cast<int32>(nn));
 	BString filtered;
 	int32 np = 0;
 	while (np < notes.Length()) {
@@ -873,7 +876,8 @@ BookWindow::_ToggleBookmark(int32 pageOffset)
 		if (filtered.Length() > 0) filtered << "\n";
 		filtered << key << "=" << snip;
 	}
-	node.WriteAttrString("InkLeaf:bookmark_notes", &filtered);
+	node.WriteAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0,
+		filtered.String(), static_cast<size_t>(filtered.Length() + 1));
 	_SyncBookmarkVisual();
 }
 
