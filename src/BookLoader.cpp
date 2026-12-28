@@ -468,11 +468,15 @@ BookLoader::LoadEpub(const char* path, BookDocument& outDoc, BString& outError)
 				scan = (nl == std::string::npos) ? txt.size() : nl + 1;
 				if (!ln.empty() && ln[0] != '\x01') { first = ln; break; }
 			}
-			if (!first.empty() && first.size() <= 36)
+			if (!first.empty() && first.size() <= 36) {
 				ch.title = first.c_str();
-			else
+				++num;
+			} else if (outDoc.chapters.empty() && !chImages.empty()) {
+				ch.title = Tr("Okładka", "Cover");
+			} else {
 				ch.title.SetToFormat(Tr("Część %d", "Part %d"), num);
-			++num;
+				++num;
+			}
 		}
 		ch.plainText = txt.c_str();
 		ch.images = chImages;
