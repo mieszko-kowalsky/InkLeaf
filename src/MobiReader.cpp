@@ -125,9 +125,6 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 	}
 
 	outHtml.clear();
-	uint16_t last = textRecords;
-	if (last >= numRecords)
-		last = static_cast<uint16_t>(numRecords - 1);
 	HuffCdicDecoder huff;
 	bool huffReady = false;
 	if (compression == 17480 && rec0 + 120 <= buf.size()) {
@@ -168,7 +165,8 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		&& memcmp(&buf[rec0 + 16], "MOBI", 4) == 0) {
 		firstImg = ReadBE32(&buf[rec0 + 108]);
 	}
-	if (firstImg > 0 && firstImg < numRecords) {
+	firstImg += rec0Idx;
+	if (firstImg > rec0Idx && firstImg < numRecords) {
 		for (uint32_t r = firstImg; r < numRecords; ++r) {
 			uint32_t a = offsets[r];
 			uint32_t b = offsets[r + 1];
@@ -185,5 +183,9 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 			outImages.push_back(img);
 		}
 	}
-	return !outHtml.empty();
+	if (outHtml.empty()) {
+		outError = "Brak danych tekstowych w pliku MOBI/AZW3.";
+		return false;
+	}
+	return true;
 }
