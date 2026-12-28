@@ -535,6 +535,9 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 				float x = textRect.left;
 				uint8 st = 0;
 				for (const BString& w : words) {
+					DrawHighlightRect(this, fBodyFont, w, fHighlightTerm,
+						x, y, fh, fTheme == PaperTheme::kNight);
+					SetHighColor(ink);
 					x = DrawStyledRun(this, w, x, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st) + gap;
 				}
 			} else {

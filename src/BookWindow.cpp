@@ -254,7 +254,9 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		if (message->FindString("bytes", &bytes) == B_OK
 			&& bytes != NULL && bytes[0] == B_ESCAPE && bytes[1] == '\0') {
 			if (fFindBar != NULL && !fFindBar->IsHidden()) {
+				BRect keep = Frame();
 				fFindBar->Hide();
+				ResizeTo(keep.Width(), keep.Height());
 				fPageView->SetHighlight("");
 				fPageView->MakeFocus(true);
 				return;
@@ -437,9 +439,20 @@ BookWindow::MessageReceived(BMessage* message)
 		}
 		case 'cmrg': fPageView->CycleMargins(); break;
 		case kMsgToggleFind:
-			if (fFindBar->IsHidden()) { fFindBar->Show(); fFindInput->MakeFocus(true); }
-			else { fFindBar->Hide(); fPageView->SetHighlight(""); fPageView->MakeFocus(true); }
+		{
+			BRect keep = Frame();
+			if (fFindBar->IsHidden()) {
+				fFindBar->Show();
+				ResizeTo(keep.Width(), keep.Height());
+				fFindInput->MakeFocus(true);
+			} else {
+				fFindBar->Hide();
+				ResizeTo(keep.Width(), keep.Height());
+				fPageView->SetHighlight("");
+				fPageView->MakeFocus(true);
+			}
 			break;
+		}
 		case kMsgDoFind: _FindNext(); break;
 		case kMsgToggleBookmark: _ToggleBookmark(); break;
 		case kMsgNextBookmark: _JumpNextBookmark(); break;
