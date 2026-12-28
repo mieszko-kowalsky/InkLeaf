@@ -244,6 +244,13 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes = NULL;
 		if (message->FindString("bytes", &bytes) == B_OK
+			&& bytes != NULL && bytes[0] == B_RETURN && bytes[1] == '\0'
+			&& fFindBar != NULL && !fFindBar->IsHidden()
+			&& fFindInput != NULL && fFindInput->TextView()->IsFocus()) {
+			_FindNext();
+			return;
+		}
+		if (message->FindString("bytes", &bytes) == B_OK
 			&& bytes != NULL && bytes[0] == B_LEFT_ARROW
 			&& (message->FindInt32("modifiers") & B_COMMAND_KEY) != 0
 			&& !fNavHistory.empty()) {

@@ -84,11 +84,45 @@ TrimTrailingBytes(const uint8_t* data, size_t len, uint16_t extraFlags)
 		}
 	}
 	if ((extraFlags & 1u) != 0 && len > num) {
-		size_t overlap = (data[len - num - 1] & 0x03) + 1;
-		if (overlap <= 4 && len > num + overlap)
-			num += overlap;
+		size_t overlap = data[len - num - 1] & 0x03;
+		if (len > num + overlap + 1)
+			num += overlap + 1;
 	}
 	return num < len ? (len - num) : len;
+}
+
+
+void
+RepairUtf8Boundaries(std::string& s)
+{
+	std::string out;
+	out.reserve(s.size());
+	size_t i = 0, n = s.size();
+	while (i < n) {
+		unsigned char c = static_cast<unsigned char>(s[i]);
+		if (c < 0x80) {
+			out.push_back(static_cast<char>(c));
+			++i;
+		} else if ((c & 0xE0) == 0xC0 && i + 1 < n
+			&& (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80) {
+			out.append(s, i, 2);
+			i += 2;
+		} else if ((c & 0xF0) == 0xE0 && i + 2 < n
+			&& (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80
+			&& (static_cast<unsigned char>(s[i + 2]) & 0xC0) == 0x80) {
+			out.append(s, i, 3);
+			i += 3;
+		} else if ((c & 0xF8) == 0xF0 && i + 3 < n
+			&& (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80
+			&& (static_cast<unsigned char>(s[i + 2]) & 0xC0) == 0x80
+			&& (static_cast<unsigned char>(s[i + 3]) & 0xC0) == 0x80) {
+			out.append(s, i, 4);
+			i += 4;
+		} else {
+			++i;
+		}
+	}
+	s.swap(out);
 }
 
 } // namespace
@@ -188,6 +222,8 @@ ReadMobiHtml(const char* path, std::string& outTitle,
 		&& memcmp(&buf[rec0 + 16], "MOBI", 4) == 0) {
 		textEncoding = ReadBE32(&buf[rec0 + 28]);
 	}
+	if (textEncoding == 65001)
+		RepairUtf8Boundaries(outHtml);
 	if (textEncoding == 1252 || textEncoding == 1250) {
 		std::string utf8;
 		Cp1252ToUtf8(outHtml, utf8);
