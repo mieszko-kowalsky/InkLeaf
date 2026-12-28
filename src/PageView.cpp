@@ -186,7 +186,7 @@ PageView::_Paginate()
 					lineOnPage = 0; ++pageIndex;
 				}
 				BString tag;
-				tag.SetToFormat("\x01DRAW:%d:%d", idx, (int)slots);
+				tag.SetToFormat("DRAW:%d:%d", idx, (int)slots);
 				pushLine(tag, true);
 				for (int32 s = 1; s < slots; ++s) pushLine(BString(""), true);
 			}
