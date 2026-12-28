@@ -11,6 +11,21 @@
 
 const uint32 kMsgPageChanged = 'pgch';
 
+
+static BString
+FoldUtf8Polish(const BString& src)
+{
+	BString out(src);
+	out.ToLower();
+	const char* pairs[][2] = {
+		{"Ą", "ą"}, {"Ć", "ć"}, {"Ę", "ę"}, {"Ł", "ł"}, {"Ń", "ń"},
+		{"Ó", "ó"}, {"Ś", "ś"}, {"Ź", "ź"}, {"Ż", "ż"}
+	};
+	for (const auto& p : pairs)
+		out.ReplaceAll(p[0], p[1]);
+	return out;
+}
+
 static BString
 StripStyleBytes(const BString& s)
 {
@@ -34,7 +49,7 @@ DrawHighlightRect(BView* v, const BFont& font, const BString& rawLine,
 	BString clean = StripStyleBytes(rawLine);
 	int32 from = 0;
 	while (from < clean.Length()) {
-		int32 hit = clean.IFindFirst(term, from);
+		int32 hit = FoldUtf8Polish(clean).FindFirst(FoldUtf8Polish(term), from);
 		if (hit == B_ERROR)
 			break;
 		BString prefix, match;
@@ -599,8 +614,7 @@ PageView::FindTextOnPage(const char* needle, int32 startPage) const
 {
 	if (needle == NULL || needle[0] == '\0')
 		return -1;
-	BString q(needle);
-	q.ToLower();
+	BString q = FoldUtf8Polish(BString(needle));
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] < startPage)
 			continue;
@@ -609,7 +623,7 @@ PageView::FindTextOnPage(const char* needle, int32 startPage) const
 			line.Truncate(line.Length() - 1);
 			line << StripStyleBytes(fLines[i + 1]);
 		}
-		if (line.IFindFirst(q) != B_ERROR)
+		if (FoldUtf8Polish(line).FindFirst(q) != B_ERROR)
 			return fLinePage[i];
 	}
 	return -1;

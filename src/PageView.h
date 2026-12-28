@@ -46,6 +46,7 @@ public:
 	float ExtraLeading() const { return fExtraLeading; }
 	float MarginX() const { return fMarginX; }
 	int32 FindTextOnPage(const char* needle, int32 startPage = 0) const;
+	int32 NextSearchPage() const { return fCurrentPage + (_UseTwoPages() ? 2 : 1); }
 	void GoToPage(int32 page);
 	void SetHighlight(const char* needle);
 	float FontSize() const { return fFontSize; }

@@ -704,7 +704,7 @@ BookWindow::_FindNext()
 	};
 	int32 startCh = fCurrentChapter >= 0 ? fCurrentChapter : 0;
 	int32 pg = fPageView->FindTextOnPage(needle.String(),
-		fPageView->CurrentPage() + 1);
+		fPageView->NextSearchPage());
 	if (pg >= 0) {
 		fPageView->GoToPage(pg);
 		return;
