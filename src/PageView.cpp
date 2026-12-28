@@ -605,6 +605,10 @@ PageView::FindTextOnPage(const char* needle, int32 startPage) const
 		if (fLinePage[i] < startPage)
 			continue;
 		BString line = StripStyleBytes(fLines[i]);
+		if (line.EndsWith("-") && i + 1 < fLines.size()) {
+			line.Truncate(line.Length() - 1);
+			line << StripStyleBytes(fLines[i + 1]);
+		}
 		if (line.IFindFirst(q) != B_ERROR)
 			return fLinePage[i];
 	}

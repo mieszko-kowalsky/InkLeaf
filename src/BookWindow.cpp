@@ -385,9 +385,12 @@ BookWindow::MessageReceived(BMessage* message)
 		}
 		case kMsgSelectChapter:
 		{
+			int32 sel = fTocView->CurrentSelection();
+			if (sel == fCurrentChapter && fPendingPage == 0)
+				break;
 			int32 page = fPendingPage;
 			fPendingPage = 0;
-			_DisplayChapter(fTocView->CurrentSelection(), page);
+			_DisplayChapter(sel, page);
 			break;
 		}
 		case kMsgToggleToc:
