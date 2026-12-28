@@ -2,6 +2,7 @@ NAME = InkLeaf
 TYPE = APP
 APP_MIME_SIG = application/x-vnd.InkLeaf
 RDEFS = InkLeaf.rdef
+LOCALES = pl
 
 SRCS = \
 	src/main.cpp \
@@ -32,6 +33,8 @@ package: default
 	rm -rf $(PKG_STAGE) $(PKG_FILE)
 	mkdir -p $(PKG_STAGE)/apps $(PKG_STAGE)/data/deskbar/menu/Applications
 	cp $(TARGET) $(PKG_STAGE)/apps/InkLeaf
+	mkdir -p $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf
+	if [ -f locales/pl.catkeys ]; then linkcatkeys -o $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf/pl.catalog -l pl -s application/x-vnd.InkLeaf locales/pl.catkeys; fi
 	ln -sfn ../../../../apps/InkLeaf $(PKG_STAGE)/data/deskbar/menu/Applications/InkLeaf
 	printf '%s\n' \
 		'name inkleaf' \
