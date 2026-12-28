@@ -127,7 +127,10 @@ BookWindow::_BuildUI()
 	fToolBar = toolBar;
 	BLayoutBuilder::Group<>(toolBar, B_HORIZONTAL, 4)
 		.SetInsets(8, 3, 8, 3)
-		.Add(openBtn).Add(fTocButton).Add(fSpreadButton)
+		.Add(openBtn)
+		.Add(new IconButton("backBtn", InkIcon::kPrev,
+			TipWithKey("Wstecz", "Back", "←").String(), new BMessage('back')))
+		.Add(fTocButton).Add(fSpreadButton)
 		.AddStrut(8).Add(fontDownBtn).Add(fontUpBtn).Add(themeBtn).AddStrut(8)
 		.Add(new IconButton("findBtn", InkIcon::kSearch,
 			TipWithKey("Szukaj w książce", "Find in Book", "F").String(), new BMessage(kMsgToggleFind)))
@@ -239,6 +242,15 @@ BookWindow::MessageReceived(BMessage* message)
 			about->Go();
 			break;
 		}
+		case 'back':
+			if (!fNavHistory.empty()) {
+				auto prev = fNavHistory.back();
+				fNavHistory.pop_back();
+				fPendingPage = prev.second;
+				fTocView->Select(prev.first);
+				fPageView->GoToPage(prev.second);
+			}
+			break;
 		case 'tocj':
 		{
 			BString t;

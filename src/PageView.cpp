@@ -651,6 +651,7 @@ PageView::MouseDown(BPoint where)
 				BMessage tocJump('tocj');
 				tocJump.AddString("title", trimmed.String());
 				Window()->PostMessage(&tocJump);
+				return;
 			}
 			break;
 		}
