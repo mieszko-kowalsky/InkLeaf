@@ -169,15 +169,17 @@ PageView::_Paginate()
 		const char* paraEnd = (nl != NULL) ? nl : end;
 		BString para;
 		para.SetTo(src, static_cast<int32>(paraEnd - src));
-		if (para.StartsWith("\x01IMG:")) {
-			int idx = std::atoi(para.String() + 5);
+		if (para.FindFirst("IMG:") == 1 || para.StartsWith("IMG:")) {
+			int32 colon = para.FindFirst(':');
+			int idx = colon != B_ERROR ? std::atoi(para.String() + colon + 1) : -1;
 			if (idx >= 0 && (size_t)idx < fBitmaps.size() && fBitmaps[idx] != NULL) {
 				BRect b = fBitmaps[idx]->Bounds();
 				float sc = b.Width() > maxW ? (maxW / b.Width()) : 1.0f;
-				float maxH = textRect.Height() * 0.72f;
+				float maxH = textRect.Height() > 120.0f ? textRect.Height() * 0.85f : 320.0f;
 				if (b.Height() * sc > maxH) sc = maxH / b.Height();
 				int32 slots = static_cast<int32>(std::ceil((b.Height() * sc) / lineStep));
-				if (slots < 2) slots = 2;
+				if (slots < 4) slots = 4;
+				if (slots > linesPerPage) slots = linesPerPage;
 				if (lineOnPage > 0 && lineOnPage + slots > linesPerPage) {
 					lineOnPage = 0; ++pageIndex;
 				}
@@ -384,9 +386,10 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
 			continue;
-		if (fLines[i].StartsWith("\x01DRAW:")) {
+		if (fLines[i].FindFirst("DRAW:") == 1 || fLines[i].StartsWith("DRAW:")) {
 			int idx = 0, slots = 1;
-			if (std::sscanf(fLines[i].String() + 6, "%d:%d", &idx, &slots) == 2
+			int32 dcol = fLines[i].FindFirst(':');
+			if (dcol != B_ERROR && std::sscanf(fLines[i].String() + dcol + 1, "%d:%d", &idx, &slots) == 2
 				&& idx >= 0 && (size_t)idx < fBitmaps.size() && fBitmaps[idx] != NULL) {
 				BRect sb = fBitmaps[idx]->Bounds();
 				float boxH = slots * lineStep - 6.0f;
@@ -395,6 +398,7 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 				float dw = sb.Width() * sc, dh = sb.Height() * sc;
 				float dx = textRect.left + (textRect.Width() - dw) * 0.5f;
 				float dy = y - fh.ascent;
+				SetDrawingMode(B_OP_COPY);
 				DrawBitmap(fBitmaps[idx], sb, BRect(dx, dy, dx + dw, dy + dh));
 			}
 		} else if (fLines[i].Length() > 0) {

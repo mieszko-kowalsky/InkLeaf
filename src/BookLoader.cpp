@@ -205,6 +205,7 @@ ExtractMedia(xmlNode* node, zip_t* z, const std::string& baseDir,
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
 			ExtractMedia(c->children, z, baseDir, out, outImages, body);
+			if (body && (tag == "td" || tag == "th")) out += " | ";
 			if (body && IsBlockTag(tag)) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				if (out.size() < 2 || out.substr(out.size() - 2) != "\n\n")
@@ -267,6 +268,7 @@ ExtractMobiMedia(xmlNode* node, const std::vector<BookImage>& allImages,
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
 			ExtractMobiMedia(c->children, allImages, out, outImages, body);
+			if (body && (tag == "td" || tag == "th")) out += " | ";
 			if (body && IsBlockTag(tag)) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				if (out.size() < 2 || out.substr(out.size() - 2) != "\n\n")
@@ -430,8 +432,14 @@ BookLoader::LoadEpub(const char* path, BookDocument& outDoc, BString& outError)
 		if (named) {
 			ch.title = ti->second.c_str();
 		} else {
-			size_t nl = txt.find("\n");
-			std::string first = Trim(nl == std::string::npos ? txt : txt.substr(0, nl));
+			std::string first;
+			size_t scan = 0;
+			while (scan < txt.size()) {
+				size_t nl = txt.find("\n", scan);
+				std::string ln = Trim(nl == std::string::npos ? txt.substr(scan) : txt.substr(scan, nl - scan));
+				scan = (nl == std::string::npos) ? txt.size() : nl + 1;
+				if (!ln.empty() && ln[0] != '\x01') { first = ln; break; }
+			}
 			if (!first.empty() && first.size() <= 36)
 				ch.title = first.c_str();
 			else
