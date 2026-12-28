@@ -1,6 +1,7 @@
 #include <cstdio>
 #include "BookWindow.h"
 #include "SettingsWindow.h"
+#include "LibraryWindow.h"
 #include "AppLocale.h"
 
 #include <Alert.h>
@@ -112,6 +113,8 @@ BookWindow::_BuildUI()
 	fileMenu->AddItem(new IconMenuItem(Tr("Otwórz książkę…", "Open Book…"), InkIcon::kOpen,
 		new BMessage(kMsgOpenBook), 'O'));
 	fRecentMenu = new BMenu(Tr("Ostatnio otwierane", "Recent Books"));
+	fileMenu->AddItem(new IconMenuItem(Tr("Biblioteka…", "Library…"),
+		InkIcon::kToc, new BMessage('olib'), 'Y'));
 	fileMenu->AddItem(new IconMenuItem(fRecentMenu, InkIcon::kRecent));
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new IconMenuItem(Tr("O programie InkLeaf…", "About InkLeaf…"), InkIcon::kInfo,
@@ -342,6 +345,16 @@ BookWindow::MessageReceived(BMessage* message)
 					}
 				}
 			}
+			break;
+		}
+		case 'olib':
+			(new LibraryWindow(BMessenger(this)))->Show();
+			break;
+		case kMsgLibraryOpen:
+		{
+			BString lp;
+			if (message->FindString("path", &lp) == B_OK)
+				OpenPath(lp.String());
 			break;
 		}
 		case kMsgOpenBook:
