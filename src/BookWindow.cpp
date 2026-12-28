@@ -353,8 +353,10 @@ BookWindow::MessageReceived(BMessage* message)
 		case kMsgLibraryOpen:
 		{
 			BString lp;
-			if (message->FindString("path", &lp) == B_OK)
+			if (message->FindString("path", &lp) == B_OK) {
+				UpdateIfNeeded();
 				OpenPath(lp.String());
+			}
 			break;
 		}
 		case kMsgOpenBook:

@@ -310,8 +310,9 @@ LibraryWindow::_OpenSelected()
 	BMessage msg(kMsgLibraryOpen);
 	msg.AddString("path", fPaths[idx].String());
 	fCancelScan = true;
+	fScanThread = -1;
 	Hide();
-	Flush();
+	Sync();
 	fTarget.SendMessage(&msg, static_cast<BHandler*>(NULL), 0);
 	Quit();
 }
