@@ -169,7 +169,9 @@ PageView::_Paginate()
 		const char* paraEnd = (nl != NULL) ? nl : end;
 		BString para;
 		para.SetTo(src, static_cast<int32>(paraEnd - src));
-		if (para.FindFirst("IMG:") == 1 || para.StartsWith("IMG:")) {
+		if (para.StartsWith("TBLROW:")) {
+			pushLine(para, true);
+		} else if (para.FindFirst("IMG:") == 1 || para.StartsWith("IMG:")) {
 			int32 colon = para.FindFirst(':');
 			int idx = colon != B_ERROR ? std::atoi(para.String() + colon + 1) : -1;
 			if (idx >= 0 && (size_t)idx < fBitmaps.size() && fBitmaps[idx] != NULL) {
@@ -386,7 +388,28 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
 			continue;
-		if (fLines[i].FindFirst("DRAW:") != B_ERROR) {
+		if (fLines[i].StartsWith("TBLROW:")) {
+			BString row(fLines[i].String() + 7);
+			BRect cell(textRect.left, y - fh.ascent - 2.0f,
+				textRect.right, y + fh.descent + 3.0f);
+			SetHighColor(edge);
+			StrokeRect(cell);
+			int32 tab = row.FindFirst('\t');
+			SetHighColor(ink);
+			if (tab != B_ERROR) {
+				BString c1, c2;
+				row.CopyInto(c1, 0, tab);
+				row.CopyInto(c2, tab + 1, row.Length() - tab - 1);
+				float split = textRect.left + textRect.Width() * 0.28f;
+				SetHighColor(edge);
+				StrokeLine(BPoint(split, cell.top), BPoint(split, cell.bottom));
+				SetHighColor(ink);
+				DrawString(c1.String(), BPoint(textRect.left + 6.0f, y));
+				DrawString(c2.String(), BPoint(split + 8.0f, y));
+			} else {
+				DrawString(row.String(), BPoint(textRect.left + 6.0f, y));
+			}
+		} else if (fLines[i].FindFirst("DRAW:") != B_ERROR) {
 			int idx = 0, slots = 1;
 			if (std::sscanf(fLines[i].String() + fLines[i].FindFirst("DRAW:") + 5, "%d:%d", &idx, &slots) == 2
 				&& idx >= 0 && (size_t)idx < fBitmaps.size() && fBitmaps[idx] != NULL) {

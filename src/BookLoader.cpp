@@ -207,10 +207,17 @@ ExtractMedia(xmlNode* node, zip_t* z, const std::string& baseDir,
 			ExtractMedia(c->children, z, baseDir, out, outImages, body);
 						if (body && (tag == "td" || tag == "th")) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
-				out += "  |  ";
+				out += "\t";
 			}
-			if (body && (tag == "tr" || tag == "table")) {
-				while (!out.empty() && (out.back() == ' ' || out.back() == '|')) out.pop_back();
+			if (body && tag == "tr") {
+				while (!out.empty() && (out.back() == ' ' || out.back() == '\t')) out.pop_back();
+				size_t ls = out.rfind('\n');
+				size_t start = (ls == std::string::npos) ? 0 : ls + 1;
+				if (start < out.size() && out.find('\t', start) != std::string::npos)
+					out.insert(start, "TBLROW:");
+				if (out.empty() || out.back() != '\n') out += "\n";
+			}
+			if (body && tag == "table") {
 				if (out.empty() || out.back() != '\n') out += "\n";
 			}
 			if (body && IsBlockTag(tag)) {
@@ -221,7 +228,7 @@ ExtractMedia(xmlNode* node, zip_t* z, const std::string& baseDir,
 		} else if ((c->type == XML_TEXT_NODE || c->type == XML_CDATA_SECTION_NODE)
 			&& inBody && c->content != NULL) {
 			for (const char* p = reinterpret_cast<const char*>(c->content); *p; ++p) {
-				if (*p == '\r' || *p == '\n' || *p == '\t' || *p == ' ') {
+				if (*p == '\r' || *p == '\n' || *p == ' ') {
 					if (!out.empty() && out.back() != ' ' && out.back() != '\n')
 						out.push_back(' ');
 				} else {
@@ -277,10 +284,17 @@ ExtractMobiMedia(xmlNode* node, const std::vector<BookImage>& allImages,
 			ExtractMobiMedia(c->children, allImages, out, outImages, body);
 						if (body && (tag == "td" || tag == "th")) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
-				out += "  |  ";
+				out += "\t";
 			}
-			if (body && (tag == "tr" || tag == "table")) {
-				while (!out.empty() && (out.back() == ' ' || out.back() == '|')) out.pop_back();
+			if (body && tag == "tr") {
+				while (!out.empty() && (out.back() == ' ' || out.back() == '\t')) out.pop_back();
+				size_t ls = out.rfind('\n');
+				size_t start = (ls == std::string::npos) ? 0 : ls + 1;
+				if (start < out.size() && out.find('\t', start) != std::string::npos)
+					out.insert(start, "TBLROW:");
+				if (out.empty() || out.back() != '\n') out += "\n";
+			}
+			if (body && tag == "table") {
 				if (out.empty() || out.back() != '\n') out += "\n";
 			}
 			if (body && IsBlockTag(tag)) {
@@ -291,7 +305,7 @@ ExtractMobiMedia(xmlNode* node, const std::vector<BookImage>& allImages,
 		} else if ((c->type == XML_TEXT_NODE || c->type == XML_CDATA_SECTION_NODE)
 			&& inBody && c->content != NULL) {
 			for (const char* p = reinterpret_cast<const char*>(c->content); *p; ++p) {
-				if (*p == '\r' || *p == '\n' || *p == '\t' || *p == ' ') {
+				if (*p == '\r' || *p == '\n' || *p == ' ') {
 					if (!out.empty() && out.back() != ' ' && out.back() != '\n')
 						out.push_back(' ');
 				} else {
