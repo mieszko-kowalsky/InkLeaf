@@ -93,7 +93,7 @@ BookWindow::BookWindow()
 		B_ASYNCHRONOUS_CONTROLS),
 	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fTocView(NULL), fPageView(NULL),
 	fTocButton(NULL), fSpreadButton(NULL), fPrevButton(NULL),
-	fNextButton(NULL), fPageLabel(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
+	fNextButton(NULL), fPageLabel(NULL), fPageSlider(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
 	fCurrentChapter(-1), fPendingPage(0)
 {
 	SetSizeLimits(480.0f, 8192.0f, 320.0f, 8192.0f);
@@ -207,12 +207,17 @@ BookWindow::_BuildUI()
 	fPageLabel = new BStringView("pageLabel", "1 / 1");
 	fPageLabel->SetAlignment(B_ALIGN_CENTER);
 
+	fPageSlider = new BSlider("pageSlider", NULL,
+		new BMessage('pgsl'), 1, 1, B_HORIZONTAL);
+	fPageSlider->SetModificationMessage(new BMessage('pgsl'));
+	fPageSlider->SetExplicitMinSize(BSize(110.0f, B_SIZE_UNSET));
+	fPageSlider->SetExplicitMaxSize(BSize(220.0f, B_SIZE_UNSET));
 	BView* pagePane = new BView("pagePane", 0);
 	BLayoutBuilder::Group<>(pagePane, B_VERTICAL, 2)
 		.Add(fPageView, 1.0f)
 		.AddGroup(B_HORIZONTAL, 8)
 			.SetInsets(12, 2, 12, 6)
-			.Add(fPrevButton).AddGlue().Add(fPageLabel).AddGlue().Add(fNextButton)
+			.Add(fPrevButton).AddGlue().Add(fPageLabel).Add(fPageSlider).AddGlue().Add(fNextButton)
 		.End();
 
 	fSplitView = new BSplitView(B_HORIZONTAL);
@@ -493,6 +498,9 @@ BookWindow::MessageReceived(BMessage* message)
 				fTocView->Select(fCurrentChapter + 1);
 			}
 			break;
+		case 'pgsl':
+			fPageView->GoToPage(fPageSlider->Value() - 1);
+			break;
 		case kMsgPageChanged:
 			_UpdatePageBar();
 			if (!fCurrentPath.IsEmpty())
@@ -576,6 +584,11 @@ BookWindow::_UpdatePageBar()
 		label.SetToFormat(Tr("Strona %d / %d", "Page %d / %d"), (int)cur, (int)total);
 	}
 	fPageLabel->SetText(label.String());
+	if (fPageSlider != NULL) {
+		fPageSlider->SetLimits(1, total);
+		fPageSlider->SetValue(cur);
+		fPageSlider->SetEnabled(total > 1);
+	}
 }
 
 int32

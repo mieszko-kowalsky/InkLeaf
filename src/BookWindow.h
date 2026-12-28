@@ -5,6 +5,7 @@
 #include <ListView.h>
 #include <Menu.h>
 #include <vector>
+#include <Slider.h>
 #include <SplitView.h>
 #include <String.h>
 #include <StringView.h>
@@ -74,6 +75,7 @@ private:
 	IconButton* fPrevButton;
 	IconButton* fNextButton;
 	BStringView* fPageLabel;
+	BSlider* fPageSlider;
 	BView* fFindBar;
 	BTextControl* fFindInput;
 	BFilePanel* fOpenPanel;
