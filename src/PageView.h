@@ -47,6 +47,7 @@ public:
 	float MarginX() const { return fMarginX; }
 	int32 FindTextOnPage(const char* needle, int32 startPage = 0) const;
 	void GoToPage(int32 page);
+	void SetHighlight(const char* needle);
 	float FontSize() const { return fFontSize; }
 	PaperTheme Theme() const { return fTheme; }
 
@@ -66,6 +67,7 @@ private:
 	BString fBookTitle;
 	BString fChapterTitle;
 	BString fText;
+	BString fHighlightTerm;
 	BFont fBodyFont;
 	BFont fItalicFont;
 	BFont fBoldFont;

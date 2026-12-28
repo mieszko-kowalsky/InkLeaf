@@ -255,6 +255,7 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			&& bytes != NULL && bytes[0] == B_ESCAPE && bytes[1] == '\0') {
 			if (fFindBar != NULL && !fFindBar->IsHidden()) {
 				fFindBar->Hide();
+				fPageView->SetHighlight("");
 				fPageView->MakeFocus(true);
 				return;
 			}
@@ -437,7 +438,7 @@ BookWindow::MessageReceived(BMessage* message)
 		case 'cmrg': fPageView->CycleMargins(); break;
 		case kMsgToggleFind:
 			if (fFindBar->IsHidden()) { fFindBar->Show(); fFindInput->MakeFocus(true); }
-			else { fFindBar->Hide(); fPageView->MakeFocus(true); }
+			else { fFindBar->Hide(); fPageView->SetHighlight(""); fPageView->MakeFocus(true); }
 			break;
 		case kMsgDoFind: _FindNext(); break;
 		case kMsgToggleBookmark: _ToggleBookmark(); break;
@@ -661,6 +662,7 @@ void
 BookWindow::_FindNext()
 {
 	const char* q = fFindInput->Text();
+	fPageView->SetHighlight(q);
 	if (q == NULL || q[0] == '\0' || fCurrentBook.chapters.empty())
 		return;
 	int32 startCh = fCurrentChapter >= 0 ? fCurrentChapter : 0;

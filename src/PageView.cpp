@@ -24,6 +24,36 @@ StripStyleBytes(const BString& s)
 	return out;
 }
 
+
+static void
+DrawHighlightRect(BView* v, const BFont& font, const BString& rawLine,
+	const BString& term, float leftX, float y, const font_height& fh, bool night)
+{
+	if (term.Length() == 0)
+		return;
+	BString clean = StripStyleBytes(rawLine);
+	BString lowLine(clean);
+	BString lowTerm(term);
+	lowLine.ToLower();
+	lowTerm.ToLower();
+	int32 from = 0;
+	while (from < lowLine.Length()) {
+		int32 hit = lowLine.FindFirst(lowTerm, from);
+		if (hit == B_ERROR)
+			break;
+		BString prefix, match;
+		clean.CopyInto(prefix, 0, hit);
+		clean.CopyInto(match, hit, term.Length());
+		float x0 = leftX + font.StringWidth(prefix.String());
+		float x1 = x0 + font.StringWidth(match.String());
+		v->SetHighColor(night ? rgb_color{122, 96, 36, 255}
+			: rgb_color{246, 220, 126, 255});
+		v->FillRoundRect(BRect(x0 - 2.0f, y - fh.ascent - 1.0f,
+			x1 + 2.0f, y + fh.descent + 1.0f), 2.0f, 2.0f);
+		from = hit + term.Length();
+	}
+}
+
 static float
 DrawStyledRun(BView* v, const BString& s, float x, float y, const BFont& reg,
 	const BFont& ita, const BFont& bld, const BFont& hdg, uint8& state)
@@ -508,6 +538,9 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 					x = DrawStyledRun(this, w, x, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st) + gap;
 				}
 			} else {
+				DrawHighlightRect(this, fBodyFont, fLines[i], fHighlightTerm,
+					textRect.left, y, fh, fTheme == PaperTheme::kNight);
+				SetHighColor(ink);
 				uint8 st = 0;
 				DrawStyledRun(this, fLines[i], textRect.left, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st);
 			}
@@ -700,4 +733,14 @@ PageView::SetTypography(int32 familyIdx, float extraLeading, float marginX)
 	_Paginate();
 	Invalidate();
 	_NotifyPageChanged();
+}
+
+void
+PageView::SetHighlight(const char* needle)
+{
+	BString next(needle != NULL ? needle : "");
+	if (fHighlightTerm == next)
+		return;
+	fHighlightTerm = next;
+	Invalidate();
 }
