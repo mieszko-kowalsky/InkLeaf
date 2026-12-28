@@ -63,6 +63,7 @@ private:
 	BView* fToolBar;
 	BMenu* fRecentMenu;
 	std::vector<BString> fRecentPaths;
+	std::vector<std::pair<int32, int32>> fNavHistory;
 	BView* fTocPane;
 	bool fFocusMode;
 	BRect fSavedWindowFrame;

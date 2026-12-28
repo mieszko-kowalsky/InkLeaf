@@ -2,6 +2,7 @@
 #define BOOK_LOADER_H
 
 #include <String.h>
+#include <map>
 #include <cstdint>
 #include <vector>
 
@@ -9,6 +10,11 @@ enum class BookFormat {
 	kUnknown,
 	kEpub,
 	kMobi
+};
+
+struct BookAnchor {
+	int32 chapter = 0;
+	BString preview;
 };
 
 struct BookImage {
@@ -26,6 +32,7 @@ struct BookDocument {
 	BString title;
 	BString author;
 	std::vector<BookChapter> chapters;
+	std::map<BString, BookAnchor> anchors;
 };
 
 class BookLoader {

@@ -610,6 +610,37 @@ PageView::MouseDown(BPoint where)
 	if (Window() == NULL)
 		return;
 	float mid = Bounds().Width() * 0.5f;
+	BRect leftSheet, rightSheet;
+	_ComputeSheets(leftSheet, rightSheet);
+	int32 page = fCurrentPage;
+	BRect sheet = leftSheet;
+	if (rightSheet.IsValid() && rightSheet.Contains(where)) {
+		sheet = rightSheet;
+		page = fCurrentPage + 1;
+	}
+	BRect tr = _TextRect(sheet);
+	font_height fh;
+	fBodyFont.GetHeight(&fh);
+	float step = std::ceil(fh.ascent + fh.descent + fh.leading) + 6.0f;
+	int32 row = static_cast<int32>((where.y - tr.top) / step);
+	int32 cur = 0;
+	for (size_t i = 0; i < fLines.size(); ++i) {
+		if (fLinePage[i] != page) continue;
+		if (cur++ == row) {
+			BString clean = StripStyleBytes(fLines[i]);
+			int32 lb = clean.FindFirst('[');
+			int32 rb = lb != B_ERROR ? clean.FindFirst(']', lb + 1) : B_ERROR;
+			if (lb != B_ERROR && rb != B_ERROR && rb - lb <= 10) {
+				BString ref;
+				clean.CopyInto(ref, lb + 1, rb - lb - 1);
+				BMessage jump('link');
+				jump.AddString("ref", ref.String());
+				Window()->PostMessage(&jump);
+				return;
+			}
+			break;
+		}
+	}
 	if (where.x < mid * 0.85f)
 		Window()->PostMessage('prev');
 	else if (where.x > mid * 1.15f)

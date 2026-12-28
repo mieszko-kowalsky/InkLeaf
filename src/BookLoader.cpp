@@ -356,6 +356,34 @@ ExtractMobiContent(const std::string& html,
 }
 
 
+
+void
+CollectAnchors(xmlNode* node, const std::string& fileBase, int32 chapterIdx,
+	std::map<BString, BookAnchor>& outAnchors)
+{
+	for (xmlNode* c = node; c != NULL; c = c->next) {
+		if (c->type == XML_ELEMENT_NODE && c->name != NULL) {
+			std::string id = GetXmlAttr(c, "id");
+			if (id.empty())
+				id = GetXmlAttr(c, "name");
+			if (!id.empty()) {
+				std::string text = Trim(GetNodeText(c));
+				if (text.empty() && c->parent != NULL)
+					text = Trim(GetNodeText(c->parent));
+				if (text.size() > 360)
+					text = text.substr(0, 360) + "…";
+				BookAnchor anc;
+				anc.chapter = chapterIdx;
+				anc.preview = text.c_str();
+				outAnchors[BString(("#" + id).c_str())] = anc;
+				if (!fileBase.empty())
+					outAnchors[BString((fileBase + "#" + id).c_str())] = anc;
+			}
+		}
+		CollectAnchors(c->children, fileBase, chapterIdx, outAnchors);
+	}
+}
+
 } // namespace
 
 BookFormat
@@ -504,7 +532,14 @@ BookLoader::LoadEpub(const char* path, BookDocument& outDoc, BString& outError)
 		}
 		ch.plainText = txt.c_str();
 		ch.images = chImages;
+		int32 chIdx = static_cast<int32>(outDoc.chapters.size());
 		outDoc.chapters.push_back(ch);
+		htmlDocPtr adoc = htmlReadMemory(html.data(), (int)html.size(), NULL,
+			"UTF-8", HTML_PARSE_RECOVER | HTML_PARSE_NOERROR | HTML_PARSE_NOWARNING);
+		if (adoc != NULL) {
+			CollectAnchors(xmlDocGetRootElement(adoc), it->second, chIdx, outDoc.anchors);
+			xmlFreeDoc(adoc);
+		}
 	}
 	zip_close(z);
 	if (outDoc.chapters.empty()) { outError = Tr("Brak czytelnych rozdziałów w EPUB.", "No readable chapters found in EPUB."); return B_ERROR; }

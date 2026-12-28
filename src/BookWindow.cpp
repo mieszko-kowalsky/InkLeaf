@@ -182,6 +182,16 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes = NULL;
 		if (message->FindString("bytes", &bytes) == B_OK
+			&& bytes != NULL && bytes[0] == B_LEFT_ARROW
+			&& (message->FindInt32("modifiers") & B_COMMAND_KEY) != 0
+			&& !fNavHistory.empty()) {
+			auto prev = fNavHistory.back();
+			fNavHistory.pop_back();
+			fPendingPage = prev.second;
+			fTocView->Select(prev.first);
+			return;
+		}
+		if (message->FindString("bytes", &bytes) == B_OK
 			&& bytes != NULL && bytes[0] == B_ESCAPE && bytes[1] == '\0') {
 			if (fFindBar != NULL && !fFindBar->IsHidden()) {
 				fFindBar->Hide();
@@ -217,6 +227,29 @@ BookWindow::MessageReceived(BMessage* message)
 					delete icon;
 			}
 			about->Go();
+			break;
+		}
+		case 'link':
+		{
+			BString ref;
+			if (message->FindString("ref", &ref) == B_OK) {
+				BString key("#");
+				key << ref;
+				auto it = fCurrentBook.anchors.find(key);
+				if (it == fCurrentBook.anchors.end())
+					it = fCurrentBook.anchors.find(BString("#fn") << ref);
+				if (it != fCurrentBook.anchors.end()) {
+					if (it->second.preview.Length() > 0) {
+						(new BAlert(Tr("Przypis", "Footnote"),
+							it->second.preview.String(), "OK"))->Go();
+					}
+					if (it->second.chapter != fCurrentChapter) {
+						fNavHistory.push_back({fCurrentChapter, fPageView->CurrentPage()});
+						fPendingPage = 0;
+						fTocView->Select(it->second.chapter);
+					}
+				}
+			}
 			break;
 		}
 		case kMsgOpenBook:
