@@ -1,5 +1,6 @@
 #include <cstdio>
 #include "BookWindow.h"
+#include "SettingsWindow.h"
 #include "AppLocale.h"
 
 #include <Alert.h>
@@ -88,12 +89,15 @@ BookWindow::_BuildUI()
 		new BMessage(kMsgFontLarger), '+'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Motyw papieru", "Paper Theme"), InkIcon::kTheme,
 		new BMessage(kMsgCycleTheme), 'M'));
-	viewMenu->AddItem(new BMenuItem(Tr("Krój czcionki", "Font Family"),
+	viewMenu->AddItem(new IconMenuItem(Tr("Krój czcionki", "Font Family"), InkIcon::kFontFamily,
 		new BMessage('cfnt'), 'K'));
-	viewMenu->AddItem(new BMenuItem(Tr("Interlinia", "Line Spacing"),
+	viewMenu->AddItem(new IconMenuItem(Tr("Interlinia", "Line Spacing"), InkIcon::kLineSpacing,
 		new BMessage('clsp'), 'L'));
-	viewMenu->AddItem(new BMenuItem(Tr("Marginesy", "Margins"),
+	viewMenu->AddItem(new IconMenuItem(Tr("Marginesy", "Margins"), InkIcon::kMargins,
 		new BMessage('cmrg'), 'J'));
+	viewMenu->AddSeparatorItem();
+	viewMenu->AddItem(new IconMenuItem(Tr("Ustawienia…", "Settings…"), InkIcon::kTheme,
+		new BMessage('ostw'), ','));
 	viewMenu->AddItem(new IconMenuItem(Tr("Szukaj w książce…", "Find in Book…"), InkIcon::kSearch,
 		new BMessage(kMsgToggleFind), 'F'));
 	viewMenu->AddItem(new IconMenuItem(Tr("Dodaj / usuń zakładkę", "Toggle Bookmark"), InkIcon::kBookmark,
@@ -303,6 +307,36 @@ BookWindow::MessageReceived(BMessage* message)
 		case kMsgCycleTheme: fPageView->CycleTheme(); break;
 		case 'cfnt': fPageView->CycleFontFamily(); break;
 		case 'clsp': fPageView->CycleLineSpacing(); break;
+		case 'ostw':
+		{
+			SettingsWindow* sw = new SettingsWindow(BMessenger(this),
+				static_cast<int32>(fPageView->Theme()),
+				fPageView->FontFamilyIndex(), fPageView->FontSize(),
+				fPageView->ExtraLeading(), fPageView->MarginX(),
+				fPageView->SpreadEnabled());
+			sw->Show();
+			break;
+		}
+		case kMsgApplySettings:
+		{
+			int32 t = 0, fam = 0;
+			float sz = 15.0f, ld = 6.0f, mg = 38.0f;
+			bool spr = true;
+			if (message->FindInt32("theme", &t) == B_OK)
+				fPageView->SetTheme(static_cast<PaperTheme>(t));
+			message->FindInt32("family", &fam);
+			message->FindFloat("fontSize", &sz);
+			message->FindFloat("extraLeading", &ld);
+			message->FindFloat("marginX", &mg);
+			fPageView->SetFontSize(sz);
+			fPageView->SetTypography(fam, ld, mg);
+			if (message->FindBool("spread", &spr) == B_OK) {
+				fPageView->SetSpreadEnabled(spr);
+				fSpreadButton->SetActive(spr);
+			}
+			_SaveSettings();
+			break;
+		}
 		case 'cmrg': fPageView->CycleMargins(); break;
 		case kMsgToggleFind:
 			if (fFindBar->IsHidden()) { fFindBar->Show(); fFindInput->MakeFocus(true); }

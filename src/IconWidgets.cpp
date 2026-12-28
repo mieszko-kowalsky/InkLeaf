@@ -130,6 +130,27 @@ DrawGlyph(BView* v, InkIcon icon, float s)
 				BPoint(mid, q - s * 0.11f));
 			break;
 
+		case InkIcon::kFontFamily:
+			v->StrokeLine(BPoint(p + s * 0.12f, q - s * 0.06f), BPoint(mid, p + s * 0.08f));
+			v->StrokeLine(BPoint(mid, p + s * 0.08f), BPoint(q - s * 0.12f, q - s * 0.06f));
+			v->StrokeLine(BPoint(p + s * 0.22f, mid + s * 0.08f), BPoint(q - s * 0.22f, mid + s * 0.08f));
+			break;
+
+		case InkIcon::kLineSpacing:
+			for (int i = 0; i < 3; ++i) {
+				float y = p + s * (0.10f + i * 0.19f);
+				v->StrokeLine(BPoint(p + s * 0.22f, y), BPoint(q, y));
+			}
+			v->StrokeLine(BPoint(p + s * 0.06f, p + s * 0.08f), BPoint(p + s * 0.06f, q - s * 0.08f));
+			break;
+
+		case InkIcon::kMargins:
+			v->StrokeLine(BPoint(p, p), BPoint(p, q));
+			v->StrokeLine(BPoint(q, p), BPoint(q, q));
+			v->StrokeLine(BPoint(p + s * 0.16f, mid - s * 0.10f), BPoint(q - s * 0.16f, mid - s * 0.10f));
+			v->StrokeLine(BPoint(p + s * 0.16f, mid + s * 0.10f), BPoint(q - s * 0.16f, mid + s * 0.10f));
+			break;
+
 		case InkIcon::kQuit:
 			v->StrokeLine(BPoint(p + 1.0f, p + 1.0f), BPoint(q - 1.0f, q - 1.0f));
 			v->StrokeLine(BPoint(q - 1.0f, p + 1.0f), BPoint(p + 1.0f, q - 1.0f));

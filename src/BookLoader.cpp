@@ -77,6 +77,7 @@ GetNodeText(xmlNode* node)
 	return res;
 }
 
+
 std::string
 Trim(const std::string& s)
 {
@@ -87,6 +88,18 @@ Trim(const std::string& s)
 	while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1])))
 		--b;
 	return s.substr(a, b - a);
+}
+
+
+std::string
+CleanTocTitle(const std::string& raw)
+{
+	std::string out;
+	for (unsigned char c : raw) {
+		if (c >= 0x20)
+			out.push_back(static_cast<char>(c));
+	}
+	return Trim(out);
 }
 
 std::string
@@ -516,7 +529,7 @@ BookLoader::LoadEpub(const char* path, BookDocument& outDoc, BString& outError)
 			size_t scan = 0;
 			while (scan < txt.size()) {
 				size_t nl = txt.find("\n", scan);
-				std::string ln = Trim(nl == std::string::npos ? txt.substr(scan) : txt.substr(scan, nl - scan));
+				std::string ln = CleanTocTitle(nl == std::string::npos ? txt.substr(scan) : txt.substr(scan, nl - scan));
 				scan = (nl == std::string::npos) ? txt.size() : nl + 1;
 				if (!ln.empty() && ln[0] != '\x01') { first = ln; break; }
 			}

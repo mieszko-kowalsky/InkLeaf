@@ -20,7 +20,10 @@ enum class InkIcon {
 	kBookmarkNext,
 	kFocus,
 	kRecent,
-	kInfo
+	kInfo,
+	kFontFamily,
+	kLineSpacing,
+	kMargins
 };
 
 BBitmap* CreateInkIcon(InkIcon icon, float size, rgb_color color);
