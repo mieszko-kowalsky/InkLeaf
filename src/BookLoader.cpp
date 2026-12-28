@@ -564,6 +564,33 @@ BookLoader::LoadEpub(const char* path, BookDocument& outDoc, BString& outError)
 	return B_OK;
 }
 
+
+static void
+AppendMobiSlice(const std::string& title, std::string slice,
+	const std::vector<BookImage>& usedImages, BookDocument& outDoc)
+{
+	BookChapter ch;
+	ch.title = title.c_str();
+	size_t search = 0;
+	while ((search = slice.find("\x01IMG:", search)) != std::string::npos) {
+		size_t numStart = search + 5;
+		size_t numEnd = slice.find_first_not_of("0123456789", numStart);
+		if (numEnd == std::string::npos)
+			numEnd = slice.size();
+		int oldIdx = std::atoi(slice.substr(numStart, numEnd - numStart).c_str());
+		if (oldIdx >= 0 && static_cast<size_t>(oldIdx) < usedImages.size()) {
+			std::string rep = std::to_string(ch.images.size());
+			ch.images.push_back(usedImages[oldIdx]);
+			slice.replace(numStart, numEnd - numStart, rep);
+			search = numStart + rep.size();
+		} else {
+			search = numEnd;
+		}
+	}
+	ch.plainText = slice.c_str();
+	outDoc.chapters.push_back(ch);
+}
+
 status_t
 BookLoader::LoadMobi(const char* path, BookDocument& outDoc, BString& outError)
 {
@@ -576,39 +603,48 @@ BookLoader::LoadMobi(const char* path, BookDocument& outDoc, BString& outError)
 	outDoc.author = "MOBI";
 	std::string text = ExtractMobiContent(html, rawImages, usedImages);
 	if (text.empty()) {
-		outError = Tr("Brak czytelnego tekstu w pliku MOBI.", "No readable text found in MOBI.");
+		outError = Tr("Brak czytelnego tekstu w pliku MOBI.",
+			"No readable text found in MOBI.");
 		return B_ERROR;
+	}
+	std::vector<std::pair<size_t, std::string>> headings;
+	size_t scan = 0;
+	while ((scan = text.find('\x06', scan)) != std::string::npos) {
+		size_t close = text.find('\x07', scan + 1);
+		if (close == std::string::npos)
+			break;
+		std::string h = CleanTocTitle(text.substr(scan + 1, close - scan - 1));
+		if (!h.empty() && h.size() <= 80)
+			headings.emplace_back(scan, h);
+		scan = close + 1;
+	}
+	if (!headings.empty()) {
+		if (headings[0].first > 0) {
+			std::string lead = Trim(text.substr(0, headings[0].first));
+			if (!lead.empty())
+				AppendMobiSlice(Tr("Początek", "Front"), lead, usedImages, outDoc);
+		}
+		for (size_t i = 0; i < headings.size(); ++i) {
+			size_t a = headings[i].first;
+			size_t b = (i + 1 < headings.size()) ? headings[i + 1].first : text.size();
+			std::string part = Trim(text.substr(a, b - a));
+			if (!part.empty())
+				AppendMobiSlice(headings[i].second, part, usedImages, outDoc);
+		}
+		return B_OK;
 	}
 	const size_t chunk = 18000;
 	size_t pos = 0;
 	int num = 1;
 	while (pos < text.size()) {
-		size_t end = pos + chunk;
+		size_t end = (pos + chunk < text.size()) ? pos + chunk : text.size();
 		if (end < text.size()) {
 			size_t brk = text.find("\n\n", end);
 			end = (brk != std::string::npos && brk - end < 2000) ? brk : text.size();
-		} else {
-			end = text.size();
 		}
-		std::string slice = text.substr(pos, end - pos);
-		BookChapter ch;
-		ch.title.SetToFormat(Tr("Część %d", "Part %d"), num++);
-		size_t search = 0;
-		while ((search = slice.find("\x01IMG:", search)) != std::string::npos) {
-			size_t numStart = search + 5;
-			size_t numEnd = slice.find_first_not_of("0123456789", numStart);
-			int oldIdx = std::atoi(slice.substr(numStart, numEnd - numStart).c_str());
-			if (oldIdx >= 0 && static_cast<size_t>(oldIdx) < usedImages.size()) {
-				std::string rep = std::to_string(ch.images.size());
-				ch.images.push_back(usedImages[oldIdx]);
-				slice.replace(numStart, numEnd - numStart, rep);
-				search = numStart + rep.size();
-			} else {
-				search = numEnd;
-			}
-		}
-		ch.plainText = slice.c_str();
-		outDoc.chapters.push_back(ch);
+		BString label;
+		label.SetToFormat(Tr("Część %d", "Part %d"), num++);
+		AppendMobiSlice(label.String(), text.substr(pos, end - pos), usedImages, outDoc);
 		pos = end;
 	}
 	return B_OK;
