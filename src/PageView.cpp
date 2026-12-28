@@ -386,10 +386,9 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
 			continue;
-		if (fLines[i].FindFirst("DRAW:") == 1 || fLines[i].StartsWith("DRAW:")) {
+		if (fLines[i].FindFirst("DRAW:") != B_ERROR) {
 			int idx = 0, slots = 1;
-			int32 dcol = fLines[i].FindFirst(':');
-			if (dcol != B_ERROR && std::sscanf(fLines[i].String() + dcol + 1, "%d:%d", &idx, &slots) == 2
+			if (std::sscanf(fLines[i].String() + fLines[i].FindFirst("DRAW:") + 5, "%d:%d", &idx, &slots) == 2
 				&& idx >= 0 && (size_t)idx < fBitmaps.size() && fBitmaps[idx] != NULL) {
 				BRect sb = fBitmaps[idx]->Bounds();
 				float boxH = slots * lineStep - 6.0f;

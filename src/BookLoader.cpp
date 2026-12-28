@@ -205,7 +205,14 @@ ExtractMedia(xmlNode* node, zip_t* z, const std::string& baseDir,
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
 			ExtractMedia(c->children, z, baseDir, out, outImages, body);
-			if (body && (tag == "td" || tag == "th")) out += " | ";
+						if (body && (tag == "td" || tag == "th")) {
+				while (!out.empty() && out.back() == ' ') out.pop_back();
+				out += "  |  ";
+			}
+			if (body && (tag == "tr" || tag == "table")) {
+				while (!out.empty() && (out.back() == ' ' || out.back() == '|')) out.pop_back();
+				if (out.empty() || out.back() != '\n') out += "\n";
+			}
 			if (body && IsBlockTag(tag)) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				if (out.size() < 2 || out.substr(out.size() - 2) != "\n\n")
@@ -268,7 +275,14 @@ ExtractMobiMedia(xmlNode* node, const std::vector<BookImage>& allImages,
 			}
 			if (tag == "br") { if (body) out += "\n"; continue; }
 			ExtractMobiMedia(c->children, allImages, out, outImages, body);
-			if (body && (tag == "td" || tag == "th")) out += " | ";
+						if (body && (tag == "td" || tag == "th")) {
+				while (!out.empty() && out.back() == ' ') out.pop_back();
+				out += "  |  ";
+			}
+			if (body && (tag == "tr" || tag == "table")) {
+				while (!out.empty() && (out.back() == ' ' || out.back() == '|')) out.pop_back();
+				if (out.empty() || out.back() != '\n') out += "\n";
+			}
 			if (body && IsBlockTag(tag)) {
 				while (!out.empty() && out.back() == ' ') out.pop_back();
 				if (out.size() < 2 || out.substr(out.size() - 2) != "\n\n")
