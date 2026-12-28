@@ -852,6 +852,28 @@ BookWindow::_ToggleBookmark(int32 pageOffset)
 		updated << key;
 	}
 	WriteBookmarksAttr(fCurrentPath.String(), updated);
+	BString notes;
+	node.ReadAttrString("InkLeaf:bookmark_notes", &notes);
+	BString filtered;
+	int32 np = 0;
+	while (np < notes.Length()) {
+		int32 nl = notes.FindFirst('\n', np);
+		int32 ln = (nl == B_ERROR ? notes.Length() : nl) - np;
+		BString line;
+		notes.CopyInto(line, np, ln);
+		np = (nl == B_ERROR) ? notes.Length() : nl + 1;
+		if (line.Length() == 0 || line.StartsWith(BString(key) << "="))
+			continue;
+		if (filtered.Length() > 0) filtered << "\n";
+		filtered << line;
+	}
+	if (!removed) {
+		BString snip = fPageView->PageSnippet(targetPage);
+		snip.ReplaceAll("\n", " ");
+		if (filtered.Length() > 0) filtered << "\n";
+		filtered << key << "=" << snip;
+	}
+	node.WriteAttrString("InkLeaf:bookmark_notes", &filtered);
 	_SyncBookmarkVisual();
 }
 

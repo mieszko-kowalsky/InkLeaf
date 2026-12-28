@@ -828,3 +828,27 @@ PageView::SetBookmarked(bool leftPage, bool rightPage)
 	fBookmarkedRight = rightPage;
 	Invalidate();
 }
+
+BString
+PageView::PageSnippet(int32 page, int32 maxChars) const
+{
+	BString out;
+	for (size_t i = 0; i < fLines.size() && out.CountChars() < maxChars; ++i) {
+		if (fLinePage[i] != page)
+			continue;
+		BString clean = StripStyleBytes(fLines[i]);
+		clean.Trim();
+		if (clean.Length() == 0 || clean.StartsWith("DRAW:")
+			|| clean.StartsWith("TBLROW:"))
+			continue;
+		if (out.Length() > 0)
+			out << " ";
+		out << clean;
+	}
+	if (out.CountChars() > maxChars) {
+		BString cut;
+		out.CopyCharsInto(cut, 0, maxChars);
+		return cut;
+	}
+	return out;
+}

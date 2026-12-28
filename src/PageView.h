@@ -48,6 +48,7 @@ public:
 	int32 FindTextOnPage(const char* needle, int32 startPage = 0) const;
 	int32 NextSearchPage() const { return fCurrentPage + (_UseTwoPages() ? 2 : 1); }
 	void GoToPage(int32 page);
+	BString PageSnippet(int32 page, int32 maxChars = 46) const;
 	void SetHighlight(const char* needle);
 	void SetShowExitCorner(bool show);
 	void SetBookmarked(bool leftPage, bool rightPage = false);

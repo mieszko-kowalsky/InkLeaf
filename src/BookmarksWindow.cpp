@@ -58,11 +58,22 @@ BookmarksWindow::_Reload()
 		if (ch < 0 || static_cast<size_t>(ch) >= fDoc.chapters.size())
 			continue;
 		fEntries.push_back({ch, pg});
-		BString snip;
-		for (int32 i = 0; i < fDoc.chapters[ch].plainText.Length() && snip.CountChars() < 42; ++i) {
-			unsigned char c = static_cast<unsigned char>(fDoc.chapters[ch].plainText[i]);
-			if (c == '\n') snip.Append(' ', 1);
-			else if (c >= 0x20) snip.Append(fDoc.chapters[ch].plainText[i], 1);
+		BString snip, notes, prefix;
+		prefix.SetToFormat("%d:%d=", ch, pg);
+		node.ReadAttrString("InkLeaf:bookmark_notes", &notes);
+		int32 hit = notes.FindFirst(prefix);
+		if (hit != B_ERROR) {
+			int32 vs = hit + prefix.Length();
+			int32 ve = notes.FindFirst('\n', vs);
+			notes.CopyInto(snip, vs, (ve == B_ERROR ? notes.Length() : ve) - vs);
+		} else {
+			const BString& txt = fDoc.chapters[ch].plainText;
+			int32 est = static_cast<int32>((int64)txt.Length() * pg / 17);
+			for (int32 i = est; i < txt.Length() && snip.CountChars() < 42; ++i) {
+				unsigned char c = static_cast<unsigned char>(txt[i]);
+				if (c == '\n') snip.Append(' ', 1);
+				else if (c >= 0x20) snip.Append(txt[i], 1);
+			}
 		}
 		BString row;
 		row.SetToFormat("%s (%s %d) — %s…", fDoc.chapters[ch].title.String(),
