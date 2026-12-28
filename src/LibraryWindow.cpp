@@ -1,7 +1,9 @@
 #include "LibraryWindow.h"
 #include "AppLocale.h"
+#include "BookLoader.h"
 
 #include <Button.h>
+#include <DataIO.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <File.h>
@@ -9,18 +11,75 @@
 #include <LayoutBuilder.h>
 #include <Node.h>
 #include <Path.h>
-#include <Query.h>
 #include <ScrollView.h>
+#include <TranslationUtils.h>
 #include <TypeConstants.h>
-#include <Volume.h>
-#include <VolumeRoster.h>
 
 #include <algorithm>
 
 static const uint32 kMsgLibRefresh = 'lbrf';
 static const uint32 kMsgLibInvoke = 'lbiv';
 static const uint32 kMsgLibPickDir = 'lbpd';
-static const uint32 kMsgLibAllVol = 'lbav';
+
+class LibraryBookItem : public BListItem {
+public:
+	LibraryBookItem(const char* title, const char* info, BBitmap* cover)
+		:
+		BListItem(0, true),
+		fTitle(title),
+		fInfo(info),
+		fCover(cover)
+	{
+	}
+	virtual ~LibraryBookItem() { delete fCover; }
+
+	virtual void Update(BView* owner, const BFont* font)
+	{
+		BListItem::Update(owner, font);
+		SetHeight(68.0f);
+	}
+
+	virtual void DrawItem(BView* owner, BRect frame, bool complete)
+	{
+		rgb_color bg = IsSelected()
+			? ui_color(B_LIST_SELECTED_BACKGROUND_COLOR) : owner->ViewColor();
+		if (IsSelected() || complete) {
+			owner->SetLowColor(bg);
+			owner->FillRect(frame, B_SOLID_LOW);
+		}
+		BRect thumb(frame.left + 8.0f, frame.top + 6.0f,
+			frame.left + 48.0f, frame.bottom - 6.0f);
+		if (fCover != NULL) {
+			owner->SetDrawingMode(B_OP_COPY);
+			owner->DrawBitmap(fCover, fCover->Bounds(), thumb);
+		} else {
+			owner->SetHighColor(244, 236, 218);
+			owner->FillRect(thumb);
+			owner->SetHighColor(175, 162, 140);
+			owner->StrokeRect(thumb);
+		}
+		float textX = thumb.right + 12.0f;
+		float availW = frame.right - textX - 10.0f;
+		BString title(fTitle);
+		owner->TruncateString(&title, B_TRUNCATE_END, availW);
+		owner->SetHighColor(IsSelected()
+			? ui_color(B_LIST_SELECTED_ITEM_TEXT_COLOR)
+			: ui_color(B_LIST_ITEM_TEXT_COLOR));
+		owner->DrawString(title.String(), BPoint(textX, frame.top + 26.0f));
+		if (!fInfo.IsEmpty()) {
+			BString info(fInfo);
+			owner->TruncateString(&info, B_TRUNCATE_END, availW);
+			owner->SetHighColor(tint_color(ui_color(B_LIST_ITEM_TEXT_COLOR),
+				B_LIGHTEN_1_TINT));
+			owner->DrawString(info.String(), BPoint(textX, frame.top + 48.0f));
+		}
+	}
+
+private:
+	BString fTitle;
+	BString fInfo;
+	BBitmap* fCover;
+};
 
 static bool
 IsBookFileName(const char* name)
@@ -30,6 +89,24 @@ IsBookFileName(const char* name)
 	return s.EndsWith(".epub") || s.EndsWith(".mobi") || s.EndsWith(".prc")
 		|| s.EndsWith(".azw3") || s.EndsWith(".fb2")
 		|| s.EndsWith(".txt") || s.EndsWith(".md") || s.EndsWith(".markdown");
+}
+
+static BBitmap*
+LoadFirstCover(const char* path)
+{
+	BookDocument doc;
+	BString err;
+	if (BookLoader::Load(path, doc, err) != B_OK)
+		return NULL;
+	for (const BookChapter& ch : doc.chapters) {
+		if (!ch.images.empty() && !ch.images[0].bytes.empty()) {
+			BMemoryIO io(ch.images[0].bytes.data(), ch.images[0].bytes.size());
+			BBitmap* bm = BTranslationUtils::GetBitmap(&io);
+			if (bm != NULL)
+				return bm;
+		}
+	}
+	return NULL;
 }
 
 LibraryWindow::LibraryWindow(BMessenger target)
@@ -55,8 +132,6 @@ LibraryWindow::LibraryWindow(BMessenger target)
 		.AddGroup(B_HORIZONTAL, 6)
 			.Add(new BButton("pickDirBtn", Tr("Katalog…", "Folder…"),
 				new BMessage(kMsgLibPickDir)))
-			.Add(new BButton("allVolBtn", Tr("Cały dysk", "Whole volume"),
-				new BMessage(kMsgLibAllVol)))
 			.Add(new BButton("refreshBtn", Tr("Odśwież", "Refresh"),
 				new BMessage(kMsgLibRefresh)))
 			.AddGlue()
@@ -80,41 +155,17 @@ LibraryWindow::_Scan()
 	fPaths.clear();
 
 	if (fCustomDir.IsEmpty()) {
-		fFolderLabel->SetText(Tr("Źródło: cały wolumen BFS", "Source: whole BFS volume"));
-		_ScanVolume();
-	} else {
-		BString info(Tr("Katalog: ", "Folder: "));
-		info << fCustomDir;
-		fFolderLabel->SetText(info.String());
-		_ScanDirectory(fCustomDir.String(), 0);
+		fFolderLabel->SetText(Tr("Wybierz katalog z książkami", "Select a book folder"));
+		return;
 	}
+	BString info(Tr("Katalog: ", "Folder: "));
+	info << fCustomDir;
+	fFolderLabel->SetText(info.String());
+	_ScanDirectory(fCustomDir.String(), 0);
 	std::sort(fPaths.begin(), fPaths.end());
 	fPaths.erase(std::unique(fPaths.begin(), fPaths.end()), fPaths.end());
 	for (const BString& pathStr : fPaths)
 		_AppendRow(pathStr);
-}
-
-void
-LibraryWindow::_ScanVolume()
-{
-	BVolumeRoster roster;
-	BVolume vol;
-	if (roster.GetBootVolume(&vol) != B_OK)
-		return;
-	BQuery query;
-	query.SetVolume(&vol);
-	query.SetPredicate(
-		"(BEOS:TYPE==\"application/epub+zip\")||"
-		"(BEOS:TYPE==\"application/x-mobipocket-ebook\")||"
-		"(BEOS:TYPE==\"application/x-fictionbook+xml\")");
-	if (query.Fetch() != B_OK)
-		return;
-	entry_ref ref;
-	while (query.GetNextRef(&ref) == B_OK) {
-		BPath p(&ref);
-		if (p.InitCheck() == B_OK)
-			fPaths.push_back(BString(p.Path()));
-	}
 }
 
 void
@@ -145,15 +196,16 @@ LibraryWindow::_AppendRow(const BString& pathStr)
 	int32 ch = 0, pg = 0;
 	node.ReadAttr("InkLeaf:chapter", B_INT32_TYPE, 0, &ch, sizeof(ch));
 	node.ReadAttr("InkLeaf:page", B_INT32_TYPE, 0, &pg, sizeof(pg));
-	BString row(p.Leaf());
+	BString meta;
 	if (ch > 0 || pg > 0) {
-		BString badge;
-		badge.SetToFormat("  [%s %d, %s %d]",
+		meta.SetToFormat("%s %d, %s %d",
 			Tr("rozdz.", "ch."), (int)(ch + 1),
 			Tr("str.", "p."), (int)(pg + 1));
-		row << badge;
+	} else {
+		meta = Tr("Nie otwierano", "Not opened yet");
 	}
-	fListView->AddItem(new BStringItem(row.String()));
+	fListView->AddItem(new LibraryBookItem(p.Leaf(), meta.String(),
+		LoadFirstCover(pathStr.String())));
 }
 
 void
@@ -204,11 +256,6 @@ LibraryWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 		case kMsgLibRefresh:
-			_Scan();
-			break;
-		case kMsgLibAllVol:
-			fCustomDir = "";
-			_SaveFolder();
 			_Scan();
 			break;
 		case kMsgLibPickDir:

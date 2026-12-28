@@ -1,6 +1,7 @@
 #ifndef LIBRARY_WINDOW_H
 #define LIBRARY_WINDOW_H
 
+#include <Bitmap.h>
 #include <FilePanel.h>
 #include <ListView.h>
 #include <Messenger.h>
@@ -19,7 +20,6 @@ public:
 
 private:
 	void _Scan();
-	void _ScanVolume();
 	void _ScanDirectory(const char* dirPath, int depth);
 	void _AppendRow(const BString& pathStr);
 	void _LoadFolder();
