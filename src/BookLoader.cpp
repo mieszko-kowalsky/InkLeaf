@@ -601,6 +601,8 @@ BookLoader::LoadMobi(const char* path, BookDocument& outDoc, BString& outError)
 	BPath fp(path);
 	outDoc.title = rawTitle.empty() ? BString(fp.Leaf()) : BString(rawTitle.c_str());
 	outDoc.author = "MOBI";
+	if (html.find("<body") == std::string::npos && html.find("<BODY") == std::string::npos)
+		html = "<html><body>" + html + "</body></html>";
 	std::string text = ExtractMobiContent(html, rawImages, usedImages);
 	if (text.empty()) {
 		outError = Tr("Brak czytelnego tekstu w pliku MOBI.",

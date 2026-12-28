@@ -41,8 +41,10 @@ HuffCdicDecoder::Init(const std::vector<uint8_t>& buf,
 	fMinCode[0] = 0;
 	fMaxCode[0] = 0xFFFFFFFFu;
 	for (int bits = 1; bits <= 32; ++bits) {
-		fMinCode[bits] = BE32(&buf[ha + off2 + (bits - 1) * 8]);
-		fMaxCode[bits] = BE32(&buf[ha + off2 + (bits - 1) * 8 + 4]);
+		uint32_t mn = BE32(&buf[ha + off2 + (bits - 1) * 8]);
+		uint32_t mx = BE32(&buf[ha + off2 + (bits - 1) * 8 + 4]);
+		fMinCode[bits] = (bits == 32) ? mn : (mn << (32 - bits));
+		fMaxCode[bits] = (bits == 32) ? mx : (((mx + 1u) << (32 - bits)) - 1u);
 	}
 	fEntries.clear();
 	for (uint32_t r = 1; r < huffCount; ++r) {
@@ -84,7 +86,7 @@ HuffCdicDecoder::_DecodeBits(const uint8_t* data, size_t bitLen,
 			return;
 		if (codeLen > 32)
 			return;
-		uint32_t maxCode = (codeLen == 32) ? (v >> 8) : (((v >> 8) + 1u) << (32 - codeLen));
+		uint32_t maxCode = (codeLen == 32) ? (v >> 8) : ((((v >> 8) + 1u) << (32 - codeLen)) - 1u);
 		if ((v & 0x80) == 0) {
 			while (dw >= maxCode && codeLen < 32) {
 				++codeLen;
