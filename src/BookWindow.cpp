@@ -93,7 +93,7 @@ BookWindow::BookWindow()
 	:
 	BWindow(BRect(80, 60, 1140, 760), "InkLeaf", B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS),
-	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fTocView(NULL), fPageView(NULL),
+	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fAutoOpenLast(false), fTocView(NULL), fPageView(NULL),
 	fTocButton(NULL), fSpreadButton(NULL), fBookmarkButton(NULL), fPrevButton(NULL),
 	fNextButton(NULL), fPageLabel(NULL), fPageSlider(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
 	fCurrentChapter(-1), fPendingPage(0)
@@ -119,6 +119,8 @@ BookWindow::_BuildUI()
 	fileMenu->AddItem(new IconMenuItem(Tr("Biblioteka…", "Library…"),
 		InkIcon::kToc, new BMessage('olib'), 'Y'));
 	fileMenu->AddItem(new IconMenuItem(fRecentMenu, InkIcon::kRecent));
+	fileMenu->AddItem(new IconMenuItem(Tr("Zamknij książkę", "Close Book"),
+		InkIcon::kQuit, new BMessage('clsb'), 'W'));
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new IconMenuItem(Tr("O programie InkLeaf…", "About InkLeaf…"), InkIcon::kInfo,
 		new BMessage(B_ABOUT_REQUESTED)));
@@ -244,6 +246,8 @@ BookWindow::_BuildUI()
 	_LoadSettings();
 	_RebuildRecentMenu();
 	_UpdatePageBar();
+	if (fAutoOpenLast && !fRecentPaths.empty())
+		OpenPath(fRecentPaths[0].String());
 	fPageView->MakeFocus(true);
 }
 
@@ -379,6 +383,7 @@ BookWindow::MessageReceived(BMessage* message)
 			}
 			break;
 		}
+		case 'clsb': _CloseBook(); break;
 		case kMsgOpenBook:
 			if (fOpenPanel == NULL) {
 				fOpenPanel = new BFilePanel(B_OPEN_PANEL,
@@ -433,7 +438,7 @@ BookWindow::MessageReceived(BMessage* message)
 				static_cast<int32>(fPageView->Theme()),
 				fPageView->FontFamilyIndex(), fPageView->FontSize(),
 				fPageView->ExtraLeading(), fPageView->MarginX(),
-				fPageView->SpreadEnabled());
+				fPageView->SpreadEnabled(), fAutoOpenLast);
 			sw->Show();
 			break;
 		}
@@ -450,6 +455,7 @@ BookWindow::MessageReceived(BMessage* message)
 			message->FindFloat("marginX", &mg);
 			fPageView->SetFontSize(sz);
 			fPageView->SetTypography(fam, ld, mg);
+			message->FindBool("autoOpenLast", &fAutoOpenLast);
 			if (message->FindBool("spread", &spr) == B_OK) {
 				fPageView->SetSpreadEnabled(spr);
 				fSpreadButton->SetActive(spr);
@@ -699,6 +705,7 @@ BookWindow::_LoadSettings()
 	BString rp;
 	for (int32 i = 0; msg.FindString("recent", i, &rp) == B_OK; ++i)
 		fRecentPaths.push_back(rp);
+	msg.FindBool("autoOpenLast", &fAutoOpenLast);
 }
 
 void
@@ -720,6 +727,7 @@ BookWindow::_SaveSettings()
 	msg.RemoveName("theme");
 	msg.RemoveName("spread");
 	msg.RemoveName("recent");
+	msg.RemoveName("autoOpenLast");
 	msg.AddRect("windowFrame", fFocusMode && fSavedWindowFrame.IsValid() ? fSavedWindowFrame : Frame());
 	msg.AddFloat("fontSize", fPageView->FontSize());
 	msg.AddInt32("fontFamily", fPageView->FontFamilyIndex());
@@ -727,6 +735,7 @@ BookWindow::_SaveSettings()
 	msg.AddFloat("marginX", fPageView->MarginX());
 	msg.AddInt32("theme", static_cast<int32>(fPageView->Theme()));
 	msg.AddBool("spread", fPageView->SpreadEnabled());
+	msg.AddBool("autoOpenLast", fAutoOpenLast);
 	for (const BString& rp : fRecentPaths)
 		msg.AddString("recent", rp.String());
 	BFile file(p.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
@@ -983,4 +992,24 @@ BookWindow::_RebuildRecentMenu()
 	fRecentMenu->AddSeparatorItem();
 	fRecentMenu->AddItem(new IconMenuItem(Tr("Wyczyść listę", "Clear List"), InkIcon::kQuit,
 		new BMessage(kMsgClearRecent)));
+}
+
+void
+BookWindow::_CloseBook()
+{
+	fCurrentPath = "";
+	fCurrentBook = BookDocument();
+	fCurrentChapter = -1;
+	fPendingPage = 0;
+	fNavHistory.clear();
+	while (fTocView->CountItems() > 0)
+		delete fTocView->RemoveItem((int32)0);
+	fPageView->SetHighlight("");
+	fPageView->SetBookmarked(false, false);
+	fPageView->SetChapterText("InkLeaf", "Start",
+		Tr("Witaj w InkLeaf.\n\nKliknij ikonę folderu (Alt+O), aby otworzyć EPUB lub MOBI.",
+			"Welcome to InkLeaf.\n\nClick the folder icon (Alt+O) to open an EPUB or MOBI."));
+	SetTitle("InkLeaf");
+	_SyncBookmarkVisual();
+	_UpdatePageBar();
 }

@@ -22,7 +22,8 @@ MakeChoice(const char* label, const char* const* items, int32 count, int32 activ
 }
 
 SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
-	float fontSize, float extraLeading, float marginX, bool spread)
+	float fontSize, float extraLeading, float marginX, bool spread,
+	bool autoOpenLast)
 	:
 	BWindow(BRect(220, 160, 560, 420), Tr("Ustawienia", "Settings"),
 		B_TITLED_WINDOW, B_NOT_RESIZABLE | B_NOT_ZOOMABLE
@@ -49,6 +50,10 @@ SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 		Tr("Widok dwóch stron obok siebie", "Two-page spread view"),
 		new BMessage(kMsgSettingChanged));
 	fSpreadBox->SetValue(spread ? B_CONTROL_ON : B_CONTROL_OFF);
+	fAutoOpenBox = new BCheckBox("autoOpenBox",
+		Tr("Otwieraj ostatnią książkę przy starcie", "Reopen last book on startup"),
+		new BMessage(kMsgSettingChanged));
+	fAutoOpenBox->SetValue(autoOpenLast ? B_CONTROL_ON : B_CONTROL_OFF);
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 8)
 		.SetInsets(14)
@@ -65,6 +70,7 @@ SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 			.Add(fMarginField->CreateMenuBarLayoutItem(), 1, 4)
 		.End()
 		.Add(fSpreadBox)
+		.Add(fAutoOpenBox)
 		.AddGroup(B_HORIZONTAL)
 			.AddGlue()
 			.Add(new BButton("closeBtn", Tr("Zamknij", "Close"),
@@ -90,6 +96,7 @@ SettingsWindow::_SendCurrent()
 	msg.AddFloat("extraLeading", (l >= 0 && l < 3) ? kLeads[l] : 6.0f);
 	msg.AddFloat("marginX", (m >= 0 && m < 3) ? kMargins[m] : 38.0f);
 	msg.AddBool("spread", fSpreadBox->Value() == B_CONTROL_ON);
+	msg.AddBool("autoOpenLast", fAutoOpenBox->Value() == B_CONTROL_ON);
 	fTarget.SendMessage(&msg);
 }
 

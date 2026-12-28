@@ -52,6 +52,7 @@ private:
 	void _UpdatePageBar();
 	void _LoadSettings();
 	void _SaveSettings();
+	void _CloseBook();
 	void _FindNext();
 	void _SyncBookmarkVisual();
 	void _ToggleBookmark(int32 pageOffset = 0);
@@ -68,6 +69,7 @@ private:
 	std::vector<std::pair<int32, int32>> fNavHistory;
 	BView* fTocPane;
 	bool fFocusMode;
+	bool fAutoOpenLast;
 	BRect fSavedWindowFrame;
 	BListView* fTocView;
 	PageView* fPageView;

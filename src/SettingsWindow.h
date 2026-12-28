@@ -11,7 +11,8 @@ const uint32 kMsgApplySettings = 'apst';
 class SettingsWindow : public BWindow {
 public:
 	SettingsWindow(BMessenger target, int32 theme, int32 family,
-		float fontSize, float extraLeading, float marginX, bool spread);
+		float fontSize, float extraLeading, float marginX, bool spread,
+		bool autoOpenLast = false);
 	virtual void MessageReceived(BMessage* message);
 
 private:
@@ -24,6 +25,7 @@ private:
 	BMenuField* fLeadField;
 	BMenuField* fMarginField;
 	BCheckBox* fSpreadBox;
+	BCheckBox* fAutoOpenBox;
 };
 
 #endif
