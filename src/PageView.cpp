@@ -385,6 +385,9 @@ PageView::SetChapterText(const char* bookTitle, const char* chapterTitle,
 	fBookTitle = bookTitle != NULL ? bookTitle : "";
 	fChapterTitle = chapterTitle != NULL ? chapterTitle : "";
 	fText = text != NULL ? text : "";
+	fDraggingSel = false;
+	fSelStartLine = -1;
+	fSelEndLine = -1;
 	fAnchorOffset = 0;
 	fCurrentPage = initialPage >= 0 ? initialPage : 0;
 	_Paginate();
@@ -399,6 +402,9 @@ PageView::NextPage()
 	int32 step = _UseTwoPages() ? 2 : 1;
 	if (fCurrentPage + step >= fTotalPages)
 		return false;
+	fDraggingSel = false;
+	fSelStartLine = -1;
+	fSelEndLine = -1;
 	fCurrentPage += step;
 	_SyncAnchorFromPage();
 	Invalidate();
@@ -412,6 +418,9 @@ PageView::PreviousPage()
 	int32 step = _UseTwoPages() ? 2 : 1;
 	if (fCurrentPage <= 0)
 		return false;
+	fDraggingSel = false;
+	fSelStartLine = -1;
+	fSelEndLine = -1;
 	fCurrentPage = fCurrentPage > step ? fCurrentPage - step : 0;
 	_SyncAnchorFromPage();
 	Invalidate();
@@ -722,6 +731,9 @@ PageView::GoToPage(int32 page)
 		page = fTotalPages - 1;
 	if (_UseTwoPages() && (page % 2) != 0)
 		--page;
+	fDraggingSel = false;
+	fSelStartLine = -1;
+	fSelEndLine = -1;
 	fCurrentPage = page;
 	_SyncAnchorFromPage();
 	Invalidate();
