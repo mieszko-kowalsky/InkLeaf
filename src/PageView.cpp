@@ -989,18 +989,22 @@ PageView::SelectedText() const
 	int32 lo = fSelStartLine < fSelEndLine ? fSelStartLine : fSelEndLine;
 	int32 hi = fSelStartLine > fSelEndLine ? fSelStartLine : fSelEndLine;
 	BString out;
+	bool prevEndedPara = false;
 	for (int32 i = lo; i <= hi && static_cast<size_t>(i) < fLines.size(); ++i) {
 		BString clean = StripStyleBytes(fLines[i]);
 		clean.Trim();
-		if (clean.Length() == 0 || clean.StartsWith("DRAW:") || clean.StartsWith("TBLROW:"))
+		if (clean.Length() == 0 || clean.StartsWith("DRAW:") || clean.StartsWith("TBLROW:")) {
+			prevEndedPara = true;
 			continue;
+		}
 		if (out.Length() > 1 && out.EndsWith("-")
 			&& out[out.Length() - 2] != ' ') {
 			out.Truncate(out.Length() - 1);
 		} else if (out.Length() > 0) {
-			out << " ";
+			out << (prevEndedPara ? "\n\n" : " ");
 		}
 		out << clean;
+		prevEndedPara = fLineEndPara[i];
 	}
 	return out;
 }
