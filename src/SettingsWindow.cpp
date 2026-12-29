@@ -23,7 +23,7 @@ MakeChoice(const char* label, const char* const* items, int32 count, int32 activ
 
 SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 	float fontSize, float extraLeading, float marginX, bool spread,
-	bool autoOpenLast)
+	bool autoOpenLast, const char* uiLang)
 	:
 	BWindow(BRect(220, 160, 560, 420), Tr("Ustawienia", "Settings"),
 		B_TITLED_WINDOW, B_NOT_RESIZABLE | B_NOT_ZOOMABLE
@@ -46,6 +46,19 @@ SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 	fSizeField = MakeChoice(Tr("Rozmiar czcionki:", "Font size:"), sizes, 5, szIdx);
 	fLeadField = MakeChoice(Tr("Interlinia:", "Line spacing:"), leads, 3, ldIdx);
 	fMarginField = MakeChoice(Tr("Marginesy:", "Margins:"), margins, 3, mgIdx);
+	static const char* kLangCodes[10] = {
+		"", "en", "pl", "de", "fr", "it", "ro", "el", "es", "pt"
+	};
+	const char* langNames[10] = {
+		"System", "English", "Polski", "Deutsch", "Français",
+		"Italiano", "Română", "Ελληνικά", "Español", "Português"
+	};
+	int32 lgIdx = 0;
+	BString curLang(uiLang != NULL ? uiLang : "");
+	for (int32 i = 0; i < 10; ++i) {
+		if (curLang == kLangCodes[i]) { lgIdx = i; break; }
+	}
+	fLangField = MakeChoice(Tr("Język:", "Language:"), langNames, 10, lgIdx);
 	fSpreadBox = new BCheckBox("spreadBox",
 		Tr("Widok dwóch stron obok siebie", "Two-page spread view"),
 		new BMessage(kMsgSettingChanged));
@@ -68,6 +81,8 @@ SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 			.Add(fLeadField->CreateMenuBarLayoutItem(), 1, 3)
 			.Add(fMarginField->CreateLabelLayoutItem(), 0, 4)
 			.Add(fMarginField->CreateMenuBarLayoutItem(), 1, 4)
+			.Add(fLangField->CreateLabelLayoutItem(), 0, 5)
+			.Add(fLangField->CreateMenuBarLayoutItem(), 1, 5)
 		.End()
 		.Add(fSpreadBox)
 		.Add(fAutoOpenBox)
@@ -97,6 +112,11 @@ SettingsWindow::_SendCurrent()
 	msg.AddFloat("marginX", (m >= 0 && m < 3) ? kMargins[m] : 38.0f);
 	msg.AddBool("spread", fSpreadBox->Value() == B_CONTROL_ON);
 	msg.AddBool("autoOpenLast", fAutoOpenBox->Value() == B_CONTROL_ON);
+	static const char* kCodes[10] = {
+		"", "en", "pl", "de", "fr", "it", "ro", "el", "es", "pt"
+	};
+	int32 lg = fLangField->Menu()->IndexOf(fLangField->Menu()->FindMarked());
+	msg.AddString("uiLang", (lg >= 0 && lg < 10) ? kCodes[lg] : "");
 	fTarget.SendMessage(&msg);
 }
 

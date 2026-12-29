@@ -2,19 +2,43 @@
 #define APP_LOCALE_H
 
 #include <Catalog.h>
+#include <File.h>
+#include <FindDirectory.h>
 #include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <Message.h>
+#include <Path.h>
 #include <String.h>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <map>
+#include <string>
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "InkLeaf"
 
+inline BString
+ConfiguredUiLang()
+{
+	BString lang;
+	BPath p;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &p) == B_OK) {
+		p.Append("InkLeaf_settings");
+		BFile f(p.Path(), B_READ_ONLY);
+		BMessage m;
+		if (f.InitCheck() == B_OK && m.Unflatten(&f) == B_OK)
+			m.FindString("uiLang", &lang);
+	}
+	return lang;
+}
+
 inline bool
 IsPolishLocale()
 {
+	BString cfg = ConfiguredUiLang();
+	if (!cfg.IsEmpty())
+		return cfg == "pl";
 	const char* env = std::getenv("LC_ALL");
 	if (env == NULL || env[0] == '\0')
 		env = std::getenv("LANG");
@@ -56,11 +80,37 @@ CmdKeyName()
 inline const char*
 Tr(const char* pl, const char* en)
 {
+	static bool loaded = false;
+	static BString forced;
+	static std::map<std::string, std::string> table;
+	if (!loaded) {
+		loaded = true;
+		forced = ConfiguredUiLang();
+		if (!forced.IsEmpty() && forced != "en") {
+			BString rel;
+			rel.SetToFormat("locales/%s.catkeys", forced.String());
+			std::ifstream in(rel.String());
+			std::string ln;
+			bool first = true;
+			while (std::getline(in, ln)) {
+				if (first) { first = false; continue; }
+				size_t t1 = ln.find('\t'), t2 = ln.find('\t', t1 + 1);
+				size_t t3 = ln.find('\t', t2 + 1);
+				if (t1 != std::string::npos && t3 != std::string::npos)
+					table[ln.substr(0, t1)] = ln.substr(t3 + 1);
+			}
+		}
+	}
+	if (!forced.IsEmpty()) {
+		if (forced == "en") return en;
+		auto it = table.find(en);
+		if (it != table.end() && !it->second.empty()) return it->second.c_str();
+		if (forced == "pl") return pl;
+	}
 	BCatalog* catalog = BLocaleRoster::Default()->GetCatalog();
 	if (catalog != NULL) {
-		const char* translated = catalog->GetString(en, B_TRANSLATION_CONTEXT);
-		if (translated != NULL && std::strcmp(translated, en) != 0)
-			return translated;
+		const char* tr = catalog->GetString(en, B_TRANSLATION_CONTEXT);
+		if (tr != NULL && std::strcmp(tr, en) != 0) return tr;
 	}
 	return IsPolishLocale() ? pl : en;
 }

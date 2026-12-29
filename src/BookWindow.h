@@ -84,6 +84,7 @@ private:
 	BTextControl* fFindInput;
 	BFilePanel* fOpenPanel;
 	BString fCurrentPath;
+	BString fUiLang;
 	int32 fCurrentChapter;
 	int32 fPendingPage;
 	BookDocument fCurrentBook;

@@ -438,7 +438,7 @@ BookWindow::MessageReceived(BMessage* message)
 				static_cast<int32>(fPageView->Theme()),
 				fPageView->FontFamilyIndex(), fPageView->FontSize(),
 				fPageView->ExtraLeading(), fPageView->MarginX(),
-				fPageView->SpreadEnabled(), fAutoOpenLast);
+				fPageView->SpreadEnabled(), fAutoOpenLast, fUiLang.String());
 			sw->Show();
 			break;
 		}
@@ -456,6 +456,7 @@ BookWindow::MessageReceived(BMessage* message)
 			fPageView->SetFontSize(sz);
 			fPageView->SetTypography(fam, ld, mg);
 			message->FindBool("autoOpenLast", &fAutoOpenLast);
+			message->FindString("uiLang", &fUiLang);
 			if (message->FindBool("spread", &spr) == B_OK) {
 				fPageView->SetSpreadEnabled(spr);
 				fSpreadButton->SetActive(spr);
@@ -716,6 +717,7 @@ BookWindow::_LoadSettings()
 	for (int32 i = 0; msg.FindString("recent", i, &rp) == B_OK; ++i)
 		fRecentPaths.push_back(rp);
 	msg.FindBool("autoOpenLast", &fAutoOpenLast);
+	msg.FindString("uiLang", &fUiLang);
 }
 
 void
@@ -738,6 +740,7 @@ BookWindow::_SaveSettings()
 	msg.RemoveName("spread");
 	msg.RemoveName("recent");
 	msg.RemoveName("autoOpenLast");
+	msg.RemoveName("uiLang");
 	msg.AddRect("windowFrame", fFocusMode && fSavedWindowFrame.IsValid() ? fSavedWindowFrame : Frame());
 	msg.AddFloat("fontSize", fPageView->FontSize());
 	msg.AddInt32("fontFamily", fPageView->FontFamilyIndex());
@@ -746,6 +749,7 @@ BookWindow::_SaveSettings()
 	msg.AddInt32("theme", static_cast<int32>(fPageView->Theme()));
 	msg.AddBool("spread", fPageView->SpreadEnabled());
 	msg.AddBool("autoOpenLast", fAutoOpenLast);
+	if (!fUiLang.IsEmpty()) msg.AddString("uiLang", fUiLang.String());
 	for (const BString& rp : fRecentPaths)
 		msg.AddString("recent", rp.String());
 	BFile file(p.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);

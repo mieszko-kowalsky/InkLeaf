@@ -12,7 +12,7 @@ class SettingsWindow : public BWindow {
 public:
 	SettingsWindow(BMessenger target, int32 theme, int32 family,
 		float fontSize, float extraLeading, float marginX, bool spread,
-		bool autoOpenLast = false);
+		bool autoOpenLast = false, const char* uiLang = "");
 	virtual void MessageReceived(BMessage* message);
 
 private:
@@ -24,6 +24,7 @@ private:
 	BMenuField* fSizeField;
 	BMenuField* fLeadField;
 	BMenuField* fMarginField;
+	BMenuField* fLangField;
 	BCheckBox* fSpreadBox;
 	BCheckBox* fAutoOpenBox;
 };
