@@ -635,7 +635,10 @@ BookWindow::_UpdatePageBar()
 		if (minV != 1 || maxV != slots)
 			fPageSlider->SetLimits(1, slots);
 		fPageSlider->SetKeyIncrementValue(1);
-		if (fPageSlider->Value() != slotCur)
+		BPoint mousePos;
+		uint32 buttons = 0;
+		fPageSlider->GetMouse(&mousePos, &buttons, false);
+		if (buttons == 0 && fPageSlider->Value() != slotCur)
 			fPageSlider->SetValue(slotCur);
 		fPageSlider->SetEnabled(slots > 1);
 	}
