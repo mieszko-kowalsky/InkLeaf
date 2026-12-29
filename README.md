@@ -1,28 +1,33 @@
 # InkLeaf
 
-**InkLeaf** is a lightweight, native EPUB and MOBI e-book reader for **Haiku**, written in C++ using the Haiku Interface, Translation, and Locale Kits.
+**InkLeaf** is a lightweight, native e-book reader for **Haiku**, written in C++ using the Haiku Interface, Translation, and Locale Kits.
 
 ## Features
 
-- **Formats:** EPUB (OPF, NCX, and EPUB 3 `nav.xhtml`), MOBI / AZW3 (PalmDOC, HUFF/CDIC, KF8 `BOUNDARY`, heading chapters), FB2, and TXT / Markdown.
-- **Book View:** Single-page and two-page spread modes, justified text with hyphenation, and inline images.
-- **Themes & Typography:** Cream, Sepia, and Night paper themes with adjustable font size.
-- **Haiku Integration:** Per-file BFS attributes for reading progress and bookmarks (`InkLeaf:chapter`, `InkLeaf:page`, `InkLeaf:bookmarks`), Tracker MIME types, and drag-and-drop support.
-- **Navigation & Library:** Collapsible table of contents, clickable footnotes with Back history, folder-based Library with cached BFS cover thumbnails, full-text search with match highlighting, page slider, and fullscreen focus mode.
-- **Localization:** Defaults to English; automatically switches to Polish when `pl` is configured as the preferred language (or via `LC_ALL`/`LANG`).
+- **Formats:** EPUB (OPF, NCX, and EPUB 3 `nav.xhtml`), MOBI / AZW3 (PalmDOC, HUFF/CDIC, KF8 `BOUNDARY`, heading-based chapters), FB2 (with embedded Base64 images), and TXT / Markdown.
+- **Book View:** Single-page and two-page spread modes, justified text with Polish hyphenation, italic/bold/heading inline styles, bordered HTML tables, and inline images.
+- **Typography & Settings:** Dedicated `Settings…` dialog (`Cmd+,`) with Cream, Sepia, and Night themes, font family (`Noto Serif`, `Noto Sans`, `Noto Sans Mono`), font size, line spacing, margins, and optional reopening of the last book on startup.
+- **Bookmarks & Export:** Clickable top-corner bookmark ribbons on both spread pages, per-page text snippets stored in BFS attributes (`InkLeaf:chapter`, `InkLeaf:page`, `InkLeaf:bookmarks`, `InkLeaf:bookmark_notes`), a `Bookmarks…` list window (`Cmd+U`), and Markdown (`.md`) export.
+- **Navigation & Library:** Collapsible table of contents with hover tooltips, clickable footnotes and Back history (`Cmd+←` and toolbar button), folder-based Library (`Cmd+Y`) with background scanning and cached BFS cover thumbnails (`InkLeaf:cover`), full-text search with UTF-8 match highlighting, bottom-bar page slider, `Close Book` (`Cmd+W`), and focus mode with proportional font scaling and corner exit button.
+- **Localization:** Defaults to English and ships translations for **Polish (`pl`)**, **German (`de`)**, **French (`fr`)**, **Italian (`it`)**, **Romanian (`ro`)**, **Greek (`el`)**, **Spanish (`es`)**, and **Portuguese (`pt`)**, selectable directly in `Settings…` or via system locale / `locales/*.catkeys`.
 
 ## Shortcuts
 
 | Shortcut | Action |
 | --- | --- |
 | `Cmd+O` | Open book |
+| `Cmd+Y` | Open Library |
+| `Cmd+W` | Close book |
 | `Cmd+T` | Toggle table of contents |
 | `Cmd+D` | Toggle 1 / 2 page view |
 | `Cmd+-` / `Cmd++` | Decrease / increase font size |
 | `Cmd+M` | Cycle paper theme |
+| `Cmd+K` / `Cmd+L` / `Cmd+J` | Cycle font family / line spacing / margins |
+| `Cmd+,` | Open Settings |
 | `Cmd+F` | Find in book (`Esc` closes search bar) |
-| `Cmd+B` / `Cmd+G` | Toggle bookmark / jump to next bookmark |
-| `Cmd+Enter` | Toggle fullscreen focus mode (`Esc` exits) |
+| `Cmd+B` / `Cmd+G` / `Cmd+U` | Toggle bookmark / next bookmark / Bookmarks window |
+| `Cmd+Enter` | Toggle focus mode (`Esc` or top-right `×` exits) |
+| `Cmd+←` | Back in navigation history |
 | `←` / `→`, `Space`, `Page Up` / `Page Down` | Previous / next page |
 | `Cmd+Q` | Quit |
 
