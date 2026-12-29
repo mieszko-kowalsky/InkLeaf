@@ -238,9 +238,18 @@ PageView::_Paginate()
 {
 	fLastWidth = Bounds().Width();
 	fLastHeight = Bounds().Height();
-	int32 oldTotal = fTotalPages > 0 ? fTotalPages : 1;
-	double anchorRatio = static_cast<double>(fCurrentPage) / static_cast<double>(oldTotal);
-	bool keepAnchor = !fLines.empty();
+	BString anchorLine;
+	for (size_t i = 0; i < fLines.size(); ++i) {
+		if (fLinePage[i] != fCurrentPage)
+			continue;
+		BString candidate = StripStyleBytes(fLines[i]);
+		candidate.Trim();
+		if (candidate.Length() >= 6 && !candidate.StartsWith("DRAW:")
+			&& !candidate.StartsWith("TBLROW:")) {
+			anchorLine = candidate;
+			break;
+		}
+	}
 	fLines.clear();
 	fLinePage.clear();
 	fLineEndPara.clear();
@@ -339,8 +348,16 @@ PageView::_Paginate()
 	}
 
 	fTotalPages = fLines.empty() ? 1 : (fLinePage.back() + 1);
-	if (keepAnchor && fTotalPages > 0 && fTotalPages != oldTotal)
-		fCurrentPage = static_cast<int32>(std::floor(anchorRatio * fTotalPages + 0.5));
+	if (anchorLine.Length() > 0) {
+		BString prefix;
+		anchorLine.CopyCharsInto(prefix, 0, 14);
+		for (size_t i = 0; i < fLines.size(); ++i) {
+			if (StripStyleBytes(fLines[i]).FindFirst(prefix) != B_ERROR) {
+				fCurrentPage = fLinePage[i];
+				break;
+			}
+		}
+	}
 	if (fCurrentPage >= fTotalPages)
 		fCurrentPage = fTotalPages - 1;
 	if (fCurrentPage < 0)
