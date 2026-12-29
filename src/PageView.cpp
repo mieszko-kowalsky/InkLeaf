@@ -521,11 +521,29 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 		? fChapterTitle.String() : fBookTitle.String();
 	DrawString(hdr, BPoint(sheet.left + 38.0f, sheet.top + 26.0f));
 	BRect textRect = _TextRect(sheet);
-	SetFont(&fBodyFont);
+	float scale = 1.0f;
+	if (fFocusLocked && fLastHeight > 120.0f) {
+		float sy = (Bounds().Height() - 40.0f) / (fLastHeight - 40.0f);
+		float sx = fLastWidth > 120.0f ? (Bounds().Width() / fLastWidth) : sy;
+		scale = sx < sy ? sx : sy;
+		if (scale < 1.0f) scale = 1.0f;
+		if (scale > 1.65f) scale = 1.65f;
+	}
+	BFont bodyFont(fBodyFont);
+	BFont italicFont(fItalicFont);
+	BFont boldFont(fBoldFont);
+	BFont headingFont(fHeadingFont);
+	if (scale > 1.01f) {
+		bodyFont.SetSize(fFontSize * scale);
+		italicFont.SetSize(fFontSize * scale);
+		boldFont.SetSize(fFontSize * scale);
+		headingFont.SetSize((fFontSize + 3.0f) * scale);
+	}
+	SetFont(&bodyFont);
 	SetHighColor(ink);
 	font_height fh;
-	fBodyFont.GetHeight(&fh);
-	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading;
+	bodyFont.GetHeight(&fh);
+	float lineStep = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading * scale;
 	float y = textRect.top + fh.ascent;
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
@@ -580,7 +598,7 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 			}
 			float wordsW = 0.0f;
 			for (const BString& w : words)
-				wordsW += fBodyFont.StringWidth(StripStyleBytes(w).String());
+				wordsW += bodyFont.StringWidth(StripStyleBytes(w).String());
 			float extra = textRect.Width() - wordsW;
 			if (justify && words.size() > 1 && extra > 0.0f
 				&& extra < textRect.Width() * 0.35f) {
@@ -588,17 +606,17 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 				float x = textRect.left;
 				uint8 st = 0;
 				for (const BString& w : words) {
-					DrawHighlightRect(this, fBodyFont, w, fHighlightTerm,
+					DrawHighlightRect(this, bodyFont, w, fHighlightTerm,
 						x, y, fh, fTheme == PaperTheme::kNight);
 					SetHighColor(ink);
-					x = DrawStyledRun(this, w, x, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st) + gap;
+					x = DrawStyledRun(this, w, x, y, bodyFont, italicFont, boldFont, headingFont, st) + gap;
 				}
 			} else {
-				DrawHighlightRect(this, fBodyFont, fLines[i], fHighlightTerm,
+				DrawHighlightRect(this, bodyFont, fLines[i], fHighlightTerm,
 					textRect.left, y, fh, fTheme == PaperTheme::kNight);
 				SetHighColor(ink);
 				uint8 st = 0;
-				DrawStyledRun(this, fLines[i], textRect.left, y, fBodyFont, fItalicFont, fBoldFont, fHeadingFont, st);
+				DrawStyledRun(this, fLines[i], textRect.left, y, bodyFont, italicFont, boldFont, headingFont, st);
 			}
 		}
 		y += lineStep;
