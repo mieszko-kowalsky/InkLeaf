@@ -60,3 +60,8 @@ package: default
 		'}' > $(PKG_STAGE)/.PackageInfo
 	package create -C $(PKG_STAGE) $(PKG_FILE)
 	rm -rf $(PKG_STAGE)
+
+test:
+	g++ -std=c++17 -O2 -Isrc -I/boot/system/develop/headers/libxml2 tests/test_parsers.cpp src/BookLoader.cpp src/MobiReader.cpp src/HuffCdic.cpp src/TextBookReader.cpp -lbe -llocalestub -lzip -lxml2 -o /tmp/inkleaf_tests
+	/tmp/inkleaf_tests
+	rm -f /tmp/inkleaf_tests
