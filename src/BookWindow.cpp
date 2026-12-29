@@ -192,6 +192,8 @@ BookWindow::_BuildUI()
 			TipWithKey("Dodaj / usuń zakładkę", "Toggle Bookmark", "B").String(), new BMessage(kMsgToggleBookmark))))
 		.Add(new IconButton("bmkNextBtn", InkIcon::kBookmarkNext,
 			TipWithKey("Następna zakładka", "Next Bookmark", "G").String(), new BMessage(kMsgNextBookmark)))
+		.Add(new IconButton("bmkListBtn", InkIcon::kToc,
+			TipWithKey("Lista zakładek", "Bookmarks", "U").String(), new BMessage('obmk')))
 		.Add(new IconButton("focusBtn", InkIcon::kFocus,
 			TipWithKey("Tryb skupienia", "Focus Mode", "Enter").String(), new BMessage(kMsgToggleFocus)))
 		.AddGlue();

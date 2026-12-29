@@ -5,7 +5,7 @@
 #include <ListView.h>
 #include <Messenger.h>
 #include <String.h>
-#include <TextControl.h>
+#include <TextView.h>
 #include <Window.h>
 #include <vector>
 
@@ -37,7 +37,7 @@ private:
 	BString fBookPath;
 	const BookDocument& fDoc;
 	BListView* fListView;
-	BTextControl* fNoteInput;
+	BTextView* fNoteInput;
 	BFilePanel* fSavePanel;
 	std::vector<BookmarkEntry> fEntries;
 };

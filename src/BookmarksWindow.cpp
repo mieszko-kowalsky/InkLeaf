@@ -30,15 +30,19 @@ BookmarksWindow::BookmarksWindow(BMessenger target, const char* bookPath,
 	fListView = new BListView("bookmarksList");
 	fListView->SetSelectionMessage(new BMessage(kMsgBmkSel));
 	fListView->SetInvocationMessage(new BMessage(kMsgBmkJump));
-	fNoteInput = new BTextControl("noteInput", Tr("Notatka:", "Note:"), "",
-		new BMessage(kMsgBmkSave));
+	fNoteInput = new BTextView("noteInput");
+	fNoteInput->SetWordWrap(true);
+	BScrollView* noteScroll = new BScrollView("noteScroll", fNoteInput,
+		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
+	noteScroll->SetExplicitMinSize(BSize(200.0f, 84.0f));
 	BScrollView* scroll = new BScrollView("bmkScroll", fListView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 8)
 		.SetInsets(10)
 		.Add(scroll, 1.0f)
+		.Add(noteScroll, 0.35f)
 		.AddGroup(B_HORIZONTAL, 6)
-			.Add(fNoteInput, 1.0f)
+			.AddGlue()
 			.Add(new BButton("saveNoteBtn", Tr("Zapisz", "Save"),
 				new BMessage(kMsgBmkSave)))
 		.End()
@@ -52,6 +56,7 @@ BookmarksWindow::BookmarksWindow(BMessenger target, const char* bookPath,
 				new BMessage(kMsgBmkJump)))
 		.End();
 	_Reload();
+	if (fListView->CountItems() > 0) fListView->Select(0);
 }
 
 BookmarksWindow::~BookmarksWindow() { delete fSavePanel; }
