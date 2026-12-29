@@ -5,6 +5,7 @@
 #include <ListView.h>
 #include <Messenger.h>
 #include <String.h>
+#include <TextControl.h>
 #include <Window.h>
 #include <vector>
 
@@ -27,6 +28,7 @@ public:
 
 private:
 	void _Reload();
+	void _SaveNote();
 	void _JumpSelected();
 	void _DeleteSelected();
 	void _ExportMarkdown(const char* outPath);
@@ -35,6 +37,7 @@ private:
 	BString fBookPath;
 	const BookDocument& fDoc;
 	BListView* fListView;
+	BTextControl* fNoteInput;
 	BFilePanel* fSavePanel;
 	std::vector<BookmarkEntry> fEntries;
 };

@@ -17,22 +17,31 @@
 static const uint32 kMsgBmkJump = 'bmjp';
 static const uint32 kMsgBmkDel = 'bmdl';
 static const uint32 kMsgBmkExp = 'bmex';
+static const uint32 kMsgBmkSel = 'bmsl';
+static const uint32 kMsgBmkSave = 'bmsv';
 
 BookmarksWindow::BookmarksWindow(BMessenger target, const char* bookPath,
 	const BookDocument& doc)
-	:
-	BWindow(BRect(220, 140, 700, 460), Tr("Zakładki", "Bookmarks"),
+	: BWindow(BRect(220, 140, 720, 490), Tr("Zakładki", "Bookmarks"),
 		B_TITLED_WINDOW, B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE),
 	fTarget(target), fBookPath(bookPath), fDoc(doc),
-	fListView(NULL), fSavePanel(NULL)
+	fListView(NULL), fNoteInput(NULL), fSavePanel(NULL)
 {
 	fListView = new BListView("bookmarksList");
+	fListView->SetSelectionMessage(new BMessage(kMsgBmkSel));
 	fListView->SetInvocationMessage(new BMessage(kMsgBmkJump));
+	fNoteInput = new BTextControl("noteInput", Tr("Notatka:", "Note:"), "",
+		new BMessage(kMsgBmkSave));
 	BScrollView* scroll = new BScrollView("bmkScroll", fListView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true);
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 8)
 		.SetInsets(10)
 		.Add(scroll, 1.0f)
+		.AddGroup(B_HORIZONTAL, 6)
+			.Add(fNoteInput, 1.0f)
+			.Add(new BButton("saveNoteBtn", Tr("Zapisz", "Save"),
+				new BMessage(kMsgBmkSave)))
+		.End()
 		.AddGroup(B_HORIZONTAL, 6)
 			.Add(new BButton("delBtn", Tr("Usuń", "Delete"),
 				new BMessage(kMsgBmkDel)))
@@ -45,10 +54,7 @@ BookmarksWindow::BookmarksWindow(BMessenger target, const char* bookPath,
 	_Reload();
 }
 
-BookmarksWindow::~BookmarksWindow()
-{
-	delete fSavePanel;
-}
+BookmarksWindow::~BookmarksWindow() { delete fSavePanel; }
 
 void
 BookmarksWindow::_Reload()
@@ -57,32 +63,25 @@ BookmarksWindow::_Reload()
 		delete fListView->RemoveItem((int32)0);
 	fEntries.clear();
 	BNode node(fBookPath.String());
-	if (node.InitCheck() != B_OK)
-		return;
+	if (node.InitCheck() != B_OK) return;
 	char rawBuf[4096];
 	std::memset(rawBuf, 0, sizeof(rawBuf));
-	ssize_t rn = node.ReadAttr("InkLeaf:bookmarks", B_STRING_TYPE, 0,
-		rawBuf, sizeof(rawBuf) - 1);
-	if (rn <= 0)
-		return;
+	ssize_t rn = node.ReadAttr("InkLeaf:bookmarks", B_STRING_TYPE, 0, rawBuf, sizeof(rawBuf) - 1);
+	if (rn <= 0) return;
 	BString raw(rawBuf, static_cast<int32>(rn));
 	char noteBuf[8192];
 	std::memset(noteBuf, 0, sizeof(noteBuf));
-	ssize_t nn = node.ReadAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0,
-		noteBuf, sizeof(noteBuf) - 1);
+	ssize_t nn = node.ReadAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0, noteBuf, sizeof(noteBuf) - 1);
 	BString notes = nn > 0 ? BString(noteBuf, static_cast<int32>(nn)) : BString();
 	int32 pos = 0;
 	while (pos < raw.Length()) {
 		int32 comma = raw.FindFirst(',', pos);
-		int32 ln = (comma == B_ERROR ? raw.Length() : comma) - pos;
 		BString tok;
-		raw.CopyInto(tok, pos, ln);
+		raw.CopyInto(tok, pos, (comma == B_ERROR ? raw.Length() : comma) - pos);
 		pos = (comma == B_ERROR) ? raw.Length() : comma + 1;
 		int ch = 0, pg = 0;
-		if (std::sscanf(tok.String(), "%d:%d", &ch, &pg) != 2)
-			continue;
-		if (ch < 0 || static_cast<size_t>(ch) >= fDoc.chapters.size())
-			continue;
+		if (std::sscanf(tok.String(), "%d:%d", &ch, &pg) != 2) continue;
+		if (ch < 0 || static_cast<size_t>(ch) >= fDoc.chapters.size()) continue;
 		BString snip, prefix;
 		prefix.SetToFormat("%d:%d=", ch, pg);
 		int32 hit = notes.FindFirst(prefix);
@@ -93,18 +92,41 @@ BookmarksWindow::_Reload()
 		}
 		fEntries.push_back({ch, pg, snip});
 		BString row;
-		row.SetToFormat("%s (%s %d) — %s…", fDoc.chapters[ch].title.String(),
+		row.SetToFormat("%s (%s %d) — %s", fDoc.chapters[ch].title.String(),
 			Tr("str.", "p."), pg + 1, snip.String());
 		fListView->AddItem(new BStringItem(row.String()));
 	}
 }
 
 void
+BookmarksWindow::_SaveNote()
+{
+	int32 idx = fListView->CurrentSelection();
+	if (idx < 0 || static_cast<size_t>(idx) >= fEntries.size()) return;
+	BString text(fNoteInput->Text());
+	text.ReplaceAll("\n", " ");
+	fEntries[idx].snippet = text;
+	BString out;
+	for (size_t i = 0; i < fEntries.size(); ++i) {
+		if (i > 0) out << "\n";
+		BString line;
+		line.SetToFormat("%d:%d=%s", (int)fEntries[i].chapter,
+			(int)fEntries[i].page, fEntries[i].snippet.String());
+		out << line;
+	}
+	BNode node(fBookPath.String());
+	if (node.InitCheck() == B_OK)
+		node.WriteAttr("InkLeaf:bookmark_notes", B_STRING_TYPE, 0,
+			out.String(), static_cast<size_t>(out.Length() + 1));
+	_Reload();
+	fListView->Select(idx);
+}
+
+void
 BookmarksWindow::_JumpSelected()
 {
 	int32 idx = fListView->CurrentSelection();
-	if (idx < 0 || static_cast<size_t>(idx) >= fEntries.size())
-		return;
+	if (idx < 0 || static_cast<size_t>(idx) >= fEntries.size()) return;
 	BMessage msg(kMsgJumpBookmark);
 	msg.AddInt32("chapter", fEntries[idx].chapter);
 	msg.AddInt32("page", fEntries[idx].page);
@@ -115,8 +137,7 @@ void
 BookmarksWindow::_DeleteSelected()
 {
 	int32 idx = fListView->CurrentSelection();
-	if (idx < 0 || static_cast<size_t>(idx) >= fEntries.size())
-		return;
+	if (idx < 0 || static_cast<size_t>(idx) >= fEntries.size()) return;
 	fEntries.erase(fEntries.begin() + idx);
 	BString updated;
 	for (size_t i = 0; i < fEntries.size(); ++i) {
@@ -136,16 +157,13 @@ void
 BookmarksWindow::_ExportMarkdown(const char* outPath)
 {
 	std::ofstream out(outPath);
-	if (!out)
-		return;
+	if (!out) return;
 	out << "# " << fDoc.title.String() << "\n\n";
-	if (!fDoc.author.IsEmpty())
-		out << "*" << fDoc.author.String() << "*\n\n";
+	if (!fDoc.author.IsEmpty()) out << "*" << fDoc.author.String() << "*\n\n";
 	for (const BookmarkEntry& e : fEntries) {
 		out << "- **" << fDoc.chapters[e.chapter].title.String()
 			<< "** (" << Tr("str.", "p.") << " " << (e.page + 1) << ")";
-		if (!e.snippet.IsEmpty())
-			out << ": > " << e.snippet.String();
+		if (!e.snippet.IsEmpty()) out << ": > " << e.snippet.String();
 		out << "\n";
 	}
 }
@@ -154,6 +172,14 @@ void
 BookmarksWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
+		case kMsgBmkSel:
+		{
+			int32 idx = fListView->CurrentSelection();
+			fNoteInput->SetText(idx >= 0 && static_cast<size_t>(idx) < fEntries.size()
+				? fEntries[idx].snippet.String() : "");
+			break;
+		}
+		case kMsgBmkSave: _SaveNote(); break;
 		case kMsgBmkJump: _JumpSelected(); break;
 		case kMsgBmkDel: _DeleteSelected(); break;
 		case kMsgBmkExp:
@@ -174,8 +200,7 @@ BookmarksWindow::MessageReceived(BMessage* message)
 				&& message->FindString("name", &fileName) == B_OK) {
 				BDirectory dir(&dirRef);
 				BPath p(&dir, fileName.String());
-				if (p.InitCheck() == B_OK)
-					_ExportMarkdown(p.Path());
+				if (p.InitCheck() == B_OK) _ExportMarkdown(p.Path());
 			}
 			break;
 		}
