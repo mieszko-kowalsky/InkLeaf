@@ -639,13 +639,11 @@ BookWindow::_UpdatePageBar()
 		if (slotCur > slots) slotCur = slots;
 		int32 minV = 0, maxV = 0;
 		fPageSlider->GetLimits(&minV, &maxV);
-		if (minV != 1 || maxV != slots)
+		bool limitsChanged = (minV != 1 || maxV != slots);
+		if (limitsChanged)
 			fPageSlider->SetLimits(1, slots);
 		fPageSlider->SetKeyIncrementValue(1);
-		BPoint mousePos;
-		uint32 buttons = 0;
-		fPageSlider->GetMouse(&mousePos, &buttons, false);
-		if (buttons == 0 && fPageSlider->Value() != slotCur) {
+		if (limitsChanged || (!fPageSlider->IsFocus() && fPageSlider->Value() != slotCur)) {
 			fPageSlider->SetValue(slotCur);
 			fPageSlider->Invalidate();
 		}

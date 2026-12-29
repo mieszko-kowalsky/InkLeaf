@@ -994,7 +994,12 @@ PageView::SelectedText() const
 		clean.Trim();
 		if (clean.Length() == 0 || clean.StartsWith("DRAW:") || clean.StartsWith("TBLROW:"))
 			continue;
-		if (out.Length() > 0) out << " ";
+		if (out.Length() > 1 && out.EndsWith("-")
+			&& out[out.Length() - 2] != ' ') {
+			out.Truncate(out.Length() - 1);
+		} else if (out.Length() > 0) {
+			out << " ";
+		}
 		out << clean;
 	}
 	return out;
