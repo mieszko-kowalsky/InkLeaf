@@ -534,7 +534,8 @@ BookWindow::MessageReceived(BMessage* message)
 			break;
 		case 'pgsl':
 		{
-			int32 target = fPageSlider->Value() - 1;
+			int32 step = fPageView->SpreadEnabled() ? 2 : 1;
+			int32 target = (fPageSlider->Value() - 1) * step;
 			if (target != fPageView->CurrentPage())
 				fPageView->GoToPage(target);
 			break;
@@ -624,15 +625,19 @@ BookWindow::_UpdatePageBar()
 	fPageLabel->SetText(label.String());
 	_SyncBookmarkVisual();
 	if (fPageSlider != NULL) {
+		int32 step = fPageView->SpreadEnabled() ? 2 : 1;
+		int32 slots = (total + step - 1) / step;
+		if (slots < 1) slots = 1;
+		int32 slotCur = (fPageView->CurrentPage() / step) + 1;
+		if (slotCur > slots) slotCur = slots;
 		int32 minV = 0, maxV = 0;
 		fPageSlider->GetLimits(&minV, &maxV);
-		if (minV != 1 || maxV != total)
-			fPageSlider->SetLimits(1, total);
-		int32 step = fPageView->SpreadEnabled() ? 2 : 1;
-		fPageSlider->SetKeyIncrementValue(step);
-		if (std::abs(fPageSlider->Value() - cur) >= step)
-			fPageSlider->SetValue(cur);
-		fPageSlider->SetEnabled(total > 1);
+		if (minV != 1 || maxV != slots)
+			fPageSlider->SetLimits(1, slots);
+		fPageSlider->SetKeyIncrementValue(1);
+		if (fPageSlider->Value() != slotCur)
+			fPageSlider->SetValue(slotCur);
+		fPageSlider->SetEnabled(slots > 1);
 	}
 }
 

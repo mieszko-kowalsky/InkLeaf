@@ -238,6 +238,9 @@ PageView::_Paginate()
 {
 	fLastWidth = Bounds().Width();
 	fLastHeight = Bounds().Height();
+	int32 oldTotal = fTotalPages > 0 ? fTotalPages : 1;
+	double anchorRatio = static_cast<double>(fCurrentPage) / static_cast<double>(oldTotal);
+	bool keepAnchor = !fLines.empty();
 	fLines.clear();
 	fLinePage.clear();
 	fLineEndPara.clear();
@@ -336,6 +339,8 @@ PageView::_Paginate()
 	}
 
 	fTotalPages = fLines.empty() ? 1 : (fLinePage.back() + 1);
+	if (keepAnchor && fTotalPages > 0)
+		fCurrentPage = static_cast<int32>(anchorRatio * fTotalPages + 0.001);
 	if (fCurrentPage >= fTotalPages)
 		fCurrentPage = fTotalPages - 1;
 	if (fCurrentPage < 0)
