@@ -1,0 +1,52 @@
+SUMMARY="Lightweight native e-book reader for Haiku"
+DESCRIPTION="InkLeaf is a fast, native C++ e-book reader supporting EPUB, MOBI, AZW3/KF8, FB2, TXT and Markdown with two-page spread view, BFS reading progress and bookmarks, cover library cache, and multi-language UI."
+HOMEPAGE="https://github.com"
+COPYRIGHT="2026 Mieszko Kowalsky"
+LICENSE="MIT"
+REVISION="1"
+SOURCE_URI="$HOMEPAGE/archive/refs/tags/v$portVersion.tar.gz"
+CHECKSUM_SHA256="REPLACE_WITH_RELEASE_TARBALL_SHA256"
+SOURCE_DIR="InkLeaf-$portVersion"
+
+ARCHITECTURES="all !x86_gcc2"
+SECONDARY_ARCHITECTURES="x86"
+
+PROVIDES="
+	inkleaf$secondaryArchSuffix = $portVersion
+	app:InkLeaf = $portVersion
+"
+REQUIRES="
+	haiku$secondaryArchSuffix
+	lib:libxml2$secondaryArchSuffix
+	lib:libzip$secondaryArchSuffix
+"
+
+BUILD_REQUIRES="
+	haiku${secondaryArchSuffix}_devel
+	devel:libxml2$secondaryArchSuffix
+	devel:libzip$secondaryArchSuffix
+"
+BUILD_PREREQUIRES="
+	cmd:g++$secondaryArchSuffix
+	cmd:make
+	cmd:collectcatkeys
+	cmd:linkcatkeys
+"
+
+BUILD()
+{
+	make $jobArgs
+}
+
+INSTALL()
+{
+	mkdir -p $appsDir/InkLeaf $appsDir/InkLeaf/locales
+	cp objects.*/InkLeaf $appsDir/InkLeaf/InkLeaf
+	cp locales/*.catkeys $appsDir/InkLeaf/locales/
+	addAppDeskbarSymlink $appsDir/InkLeaf/InkLeaf "InkLeaf"
+}
+
+TEST()
+{
+	make test
+}
