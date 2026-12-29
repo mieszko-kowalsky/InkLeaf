@@ -44,7 +44,7 @@ make package
 Install the generated package:
 
 ```sh
-pkgman install inkleaf-0.7.1-1-x86_64.hpkg
+pkgman install inkleaf-0.8-1-x86_64.hpkg
 ```
 
 ## License

@@ -25,7 +25,7 @@ OPTIMIZE = FULL
 
 include $(BUILDHOME)/etc/makefile-engine
 
-PKG_VER = 0.7.1
+PKG_VER = 0.8
 PKG_ARCH = x86_64
 PKG_STAGE = objects.pkg-stage
 PKG_FILE = inkleaf-$(PKG_VER)-1-$(PKG_ARCH).hpkg
@@ -34,8 +34,10 @@ package: default
 	rm -rf $(PKG_STAGE) $(PKG_FILE)
 	mkdir -p $(PKG_STAGE)/apps $(PKG_STAGE)/data/deskbar/menu/Applications
 	cp $(TARGET) $(PKG_STAGE)/apps/InkLeaf
+	mkdir -p $(PKG_STAGE)/apps/locales
+	cp locales/*.catkeys $(PKG_STAGE)/apps/locales/
 	mkdir -p $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf
-	for lang in $(LOCALES); do if [ -f locales/$$lang.catkeys ]; then linkcatkeys -o $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf/$$lang.catalog -l $$lang -s application/x-vnd.InkLeaf locales/$$lang.catkeys; fi; done
+	for lang in $(LOCALES); do if [ -f locales/$$lang.catkeys ]; then linkcatkeys -o $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf/$$lang.catalog -l $$lang -s application/x-vnd.InkLeaf locales/$$lang.catkeys || true; fi; done
 	ln -sfn ../../../../apps/InkLeaf $(PKG_STAGE)/data/deskbar/menu/Applications/InkLeaf
 	printf '%s\n' \
 		'name inkleaf' \
