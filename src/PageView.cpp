@@ -147,6 +147,7 @@ PageView::PageView(const char* name)
 	fTheme(PaperTheme::kCream),
 	fTotalPages(1),
 	fCurrentPage(0),
+	fAnchorOffset(0),
 	fLastWidth(0),
 	fLastHeight(0)
 {
@@ -238,22 +239,9 @@ PageView::_Paginate()
 {
 	fLastWidth = Bounds().Width();
 	fLastHeight = Bounds().Height();
-	BString anchorLine;
-	size_t anchorIdx = 0;
-	for (size_t i = 0; i < fLines.size(); ++i) {
-		if (fLinePage[i] != fCurrentPage)
-			continue;
-		anchorIdx = i;
-		BString candidate = StripStyleBytes(fLines[i]);
-		candidate.Trim();
-		if (candidate.Length() >= 10 && !candidate.StartsWith("DRAW:")
-			&& !candidate.StartsWith("TBLROW:")) {
-			anchorLine = candidate;
-			break;
-		}
-	}
 	fLines.clear();
 	fLinePage.clear();
+	fLineOffset.clear();
 	fLineEndPara.clear();
 
 	BRect leftSheet, rightSheet;
@@ -269,9 +257,11 @@ PageView::_Paginate()
 		linesPerPage = 1;
 
 	int32 lineOnPage = 0, pageIndex = 0;
+	int32 curOffset = 0;
 	auto pushLine = [&](const BString& line, bool endPara) {
 		fLines.push_back(line);
 		fLinePage.push_back(pageIndex);
+		fLineOffset.push_back(curOffset);
 		fLineEndPara.push_back(endPara);
 		if (++lineOnPage >= linesPerPage) {
 			lineOnPage = 0;
@@ -282,6 +272,7 @@ PageView::_Paginate()
 	const char* src = fText.String();
 	const char* end = src + fText.Length();
 	while (src <= end) {
+		curOffset = static_cast<int32>(src - fText.String());
 		const char* nl = std::strchr(src, '\n');
 		const char* paraEnd = (nl != NULL) ? nl : end;
 		BString para;
@@ -350,21 +341,14 @@ PageView::_Paginate()
 	}
 
 	fTotalPages = fLines.empty() ? 1 : (fLinePage.back() + 1);
-	if (anchorLine.Length() > 0) {
-		BString prefix;
-		anchorLine.CopyCharsInto(prefix, 0, 28);
-		size_t bestDist = static_cast<size_t>(-1);
-		int32 bestPage = fCurrentPage;
-		for (size_t i = 0; i < fLines.size(); ++i) {
-			if (StripStyleBytes(fLines[i]).FindFirst(prefix) != B_ERROR) {
-				size_t dist = i > anchorIdx ? (i - anchorIdx) : (anchorIdx - i);
-				if (dist < bestDist) {
-					bestDist = dist;
-					bestPage = fLinePage[i];
-				}
-			}
+	if (!fLineOffset.empty() && fAnchorOffset > 0) {
+		fCurrentPage = 0;
+		for (size_t i = 0; i < fLineOffset.size(); ++i) {
+			if (fLineOffset[i] <= fAnchorOffset)
+				fCurrentPage = fLinePage[i];
+			else
+				break;
 		}
-		fCurrentPage = bestPage;
 	}
 	if (fCurrentPage >= fTotalPages)
 		fCurrentPage = fTotalPages - 1;
@@ -389,8 +373,10 @@ PageView::SetChapterText(const char* bookTitle, const char* chapterTitle,
 	fBookTitle = bookTitle != NULL ? bookTitle : "";
 	fChapterTitle = chapterTitle != NULL ? chapterTitle : "";
 	fText = text != NULL ? text : "";
+	fAnchorOffset = 0;
 	fCurrentPage = initialPage >= 0 ? initialPage : 0;
 	_Paginate();
+	_SyncAnchorFromPage();
 	Invalidate();
 	_NotifyPageChanged();
 }
@@ -402,6 +388,7 @@ PageView::NextPage()
 	if (fCurrentPage + step >= fTotalPages)
 		return false;
 	fCurrentPage += step;
+	_SyncAnchorFromPage();
 	Invalidate();
 	_NotifyPageChanged();
 	return true;
@@ -414,6 +401,7 @@ PageView::PreviousPage()
 	if (fCurrentPage <= 0)
 		return false;
 	fCurrentPage = fCurrentPage > step ? fCurrentPage - step : 0;
+	_SyncAnchorFromPage();
 	Invalidate();
 	_NotifyPageChanged();
 	return true;
@@ -694,6 +682,7 @@ PageView::GoToPage(int32 page)
 	if (_UseTwoPages() && (page % 2) != 0)
 		--page;
 	fCurrentPage = page;
+	_SyncAnchorFromPage();
 	Invalidate();
 	_NotifyPageChanged();
 }
@@ -881,4 +870,16 @@ PageView::PageSnippet(int32 page, int32 maxChars) const
 		return cut;
 	}
 	return out;
+}
+
+void
+PageView::_SyncAnchorFromPage()
+{
+	for (size_t i = 0; i < fLinePage.size(); ++i) {
+		if (fLinePage[i] == fCurrentPage) {
+			fAnchorOffset = fLineOffset[i];
+			return;
+		}
+	}
+	fAnchorOffset = 0;
 }

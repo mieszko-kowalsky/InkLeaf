@@ -66,6 +66,7 @@ private:
 		bool isSpread);
 	void _Paginate();
 	void _SyncFonts();
+	void _SyncAnchorFromPage();
 	void _NotifyPageChanged();
 
 	BString fBookTitle;
@@ -88,10 +89,12 @@ private:
 	PaperTheme fTheme;
 	std::vector<BString> fLines;
 	std::vector<int32> fLinePage;
+	std::vector<int32> fLineOffset;
 	std::vector<bool> fLineEndPara;
 	std::vector<BBitmap*> fBitmaps;
 	int32 fTotalPages;
 	int32 fCurrentPage;
+	int32 fAnchorOffset;
 	float fLastWidth;
 	float fLastHeight;
 };
