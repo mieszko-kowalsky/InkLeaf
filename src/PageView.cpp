@@ -272,7 +272,8 @@ PageView::_Paginate()
 	const char* src = fText.String();
 	const char* end = src + fText.Length();
 	while (src <= end) {
-		curOffset = static_cast<int32>(src - fText.String());
+		int32 paraBase = static_cast<int32>(src - fText.String());
+		curOffset = paraBase;
 		const char* nl = std::strchr(src, '\n');
 		const char* paraEnd = (nl != NULL) ? nl : end;
 		BString para;
@@ -309,6 +310,8 @@ PageView::_Paginate()
 				BString word;
 				int32 len = (sp == B_ERROR ? para.Length() : sp) - pos;
 				para.CopyInto(word, pos, len);
+				if (current.Length() == 0)
+					curOffset = paraBase + pos;
 				pos = (sp == B_ERROR) ? para.Length() : sp + 1;
 				if (word.Length() == 0)
 					continue;
@@ -344,10 +347,11 @@ PageView::_Paginate()
 	if (!fLineOffset.empty() && fAnchorOffset > 0) {
 		fCurrentPage = 0;
 		for (size_t i = 0; i < fLineOffset.size(); ++i) {
-			if (fLineOffset[i] <= fAnchorOffset)
+			if (fLineOffset[i] >= fAnchorOffset) {
 				fCurrentPage = fLinePage[i];
-			else
 				break;
+			}
+			fCurrentPage = fLinePage[i];
 		}
 	}
 	if (fCurrentPage >= fTotalPages)
