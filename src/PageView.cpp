@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include <Clipboard.h>
 #include <Message.h>
 #include <Window.h>
 #include <cmath>
@@ -149,6 +150,9 @@ PageView::PageView(const char* name)
 	fTotalPages(1),
 	fCurrentPage(0),
 	fAnchorOffset(0),
+	fDraggingSel(false),
+	fSelStartLine(-1),
+	fSelEndLine(-1),
 	fLastWidth(0),
 	fLastHeight(0)
 {
@@ -548,6 +552,17 @@ PageView::_DrawSheet(const BRect& sheet, int32 pageIndex, bool isLeft,
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != pageIndex)
 			continue;
+		if (fSelStartLine >= 0 && fSelEndLine >= 0) {
+			int32 lo = fSelStartLine < fSelEndLine ? fSelStartLine : fSelEndLine;
+			int32 hi = fSelStartLine > fSelEndLine ? fSelStartLine : fSelEndLine;
+			if (static_cast<int32>(i) >= lo && static_cast<int32>(i) <= hi) {
+				SetHighColor(fTheme == PaperTheme::kNight
+					? rgb_color{66, 86, 114, 255} : rgb_color{206, 224, 245, 255});
+				FillRect(BRect(textRect.left - 2.0f, y - fh.ascent - 1.0f,
+					textRect.right + 2.0f, y + fh.descent + 2.0f));
+				SetHighColor(ink);
+			}
+		}
 		if (fLines[i].StartsWith("TBLROW:")) {
 			BString row(fLines[i].String() + 7);
 			BRect cell(textRect.left, y - fh.ascent - 2.0f,
@@ -731,6 +746,9 @@ PageView::MouseDown(BPoint where)
 {
 	MakeFocus(true);
 	BView::MouseDown(where);
+	fSelStartLine = _LineIndexAt(where);
+	fSelEndLine = fSelStartLine;
+	fDraggingSel = (fSelStartLine >= 0);
 	if (Window() == NULL)
 		return;
 	if (fShowExitCorner) {
@@ -801,6 +819,7 @@ PageView::MouseDown(BPoint where)
 			break;
 		}
 	}
+	if (fSelStartLine != fSelEndLine) return;
 	if (where.x < mid * 0.85f)
 		Window()->PostMessage('prev');
 	else if (where.x > mid * 1.15f)
@@ -915,4 +934,82 @@ PageView::SetFocusLocked(bool locked)
 {
 	fFocusLocked = locked;
 	Invalidate();
+}
+
+int32
+PageView::_LineIndexAt(BPoint where) const
+{
+	BRect leftSheet, rightSheet;
+	_ComputeSheets(leftSheet, rightSheet);
+	int32 page = fCurrentPage;
+	BRect sheet = leftSheet;
+	if (rightSheet.IsValid() && rightSheet.Contains(where)) {
+		sheet = rightSheet;
+		page = fCurrentPage + 1;
+	}
+	BRect tr = _TextRect(sheet);
+	font_height fh;
+	fBodyFont.GetHeight(&fh);
+	float step = std::ceil(fh.ascent + fh.descent + fh.leading) + fExtraLeading;
+	float lineY = tr.top;
+	for (size_t i = 0; i < fLines.size(); ++i) {
+		if (fLinePage[i] != page) continue;
+		if (where.y >= lineY - 2.0f && where.y < lineY + step - 2.0f)
+			return static_cast<int32>(i);
+		lineY += step;
+	}
+	return -1;
+}
+
+void
+PageView::MouseMoved(BPoint where, uint32 transit, const BMessage* drag)
+{
+	(void)transit;
+	(void)drag;
+	if (!fDraggingSel) return;
+	int32 idx = _LineIndexAt(where);
+	if (idx >= 0 && idx != fSelEndLine) {
+		fSelEndLine = idx;
+		Invalidate();
+	}
+}
+
+void
+PageView::MouseUp(BPoint where)
+{
+	(void)where;
+	fDraggingSel = false;
+}
+
+BString
+PageView::SelectedText() const
+{
+	if (fSelStartLine < 0 || fSelEndLine < 0 || fSelStartLine == fSelEndLine)
+		return BString();
+	int32 lo = fSelStartLine < fSelEndLine ? fSelStartLine : fSelEndLine;
+	int32 hi = fSelStartLine > fSelEndLine ? fSelStartLine : fSelEndLine;
+	BString out;
+	for (int32 i = lo; i <= hi && static_cast<size_t>(i) < fLines.size(); ++i) {
+		BString clean = StripStyleBytes(fLines[i]);
+		clean.Trim();
+		if (clean.Length() == 0 || clean.StartsWith("DRAW:") || clean.StartsWith("TBLROW:"))
+			continue;
+		if (out.Length() > 0) out << " ";
+		out << clean;
+	}
+	return out;
+}
+
+void
+PageView::CopySelection() const
+{
+	BString txt = SelectedText();
+	if (txt.Length() == 0 || !be_clipboard->Lock()) return;
+	be_clipboard->Clear();
+	BMessage* clip = be_clipboard->Data();
+	if (clip != NULL) {
+		clip->AddData("text/plain", B_MIME_TYPE, txt.String(), txt.Length());
+		be_clipboard->Commit();
+	}
+	be_clipboard->Unlock();
 }

@@ -24,6 +24,10 @@ public:
 	virtual void Draw(BRect updateRect);
 	virtual void KeyDown(const char* bytes, int32 numBytes);
 	virtual void MouseDown(BPoint where);
+	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage* drag);
+	virtual void MouseUp(BPoint where);
+	BString SelectedText() const;
+	void CopySelection() const;
 	virtual void MessageReceived(BMessage* message);
 
 	void SetChapterText(const char* bookTitle, const char* chapterTitle,
@@ -97,6 +101,10 @@ private:
 	int32 fTotalPages;
 	int32 fCurrentPage;
 	int32 fAnchorOffset;
+	int32 _LineIndexAt(BPoint where) const;
+	bool fDraggingSel;
+	int32 fSelStartLine;
+	int32 fSelEndLine;
 	float fLastWidth;
 	float fLastHeight;
 };

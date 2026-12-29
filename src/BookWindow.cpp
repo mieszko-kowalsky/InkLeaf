@@ -257,6 +257,12 @@ BookWindow::DispatchMessage(BMessage* message, BHandler* handler)
 	if (message->what == B_KEY_DOWN) {
 		const char* bytes = NULL;
 		if (message->FindString("bytes", &bytes) == B_OK
+			&& bytes != NULL && (bytes[0] == 'c' || bytes[0] == 'C')
+			&& (message->FindInt32("modifiers") & B_COMMAND_KEY) != 0) {
+			fPageView->CopySelection();
+			return;
+		}
+		if (message->FindString("bytes", &bytes) == B_OK
 			&& bytes != NULL && (bytes[0] == B_RETURN || bytes[0] == '\r')
 			&& fFindBar != NULL && !fFindBar->IsHidden()) {
 			_FindNext();
@@ -894,7 +900,8 @@ BookWindow::_ToggleBookmark(int32 pageOffset)
 		filtered << line;
 	}
 	if (!removed) {
-		BString snip = fPageView->PageSnippet(targetPage);
+		BString snip = fPageView->SelectedText();
+		if (snip.Length() == 0) snip = fPageView->PageSnippet(targetPage);
 		snip.ReplaceAll("\n", " ");
 		if (filtered.Length() > 0) filtered << "\n";
 		filtered << key << "=" << snip;
