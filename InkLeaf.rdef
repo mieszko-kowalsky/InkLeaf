@@ -10,6 +10,8 @@ resource file_types message {
 resource app_version {
 	major = 0,
 	middle = 7,
+	variety = B_APPV_FINAL,
+	internal = 1,
 	minor = 0,
 	variety = B_APPV_ALPHA,
 	internal = 1,

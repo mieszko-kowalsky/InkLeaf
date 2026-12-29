@@ -25,7 +25,7 @@ OPTIMIZE = FULL
 
 include $(BUILDHOME)/etc/makefile-engine
 
-PKG_VER = 0.7
+PKG_VER = 0.7.1
 PKG_ARCH = x86_64
 PKG_STAGE = objects.pkg-stage
 PKG_FILE = inkleaf-$(PKG_VER)-1-$(PKG_ARCH).hpkg
@@ -44,17 +44,17 @@ package: default
 		'summary "Lightweight native EPUB and MOBI e-book reader for Haiku"' \
 		'description "InkLeaf is a fast native Haiku reader supporting EPUB and MOBI formats, images, bookmarks, search and BFS attributes."' \
 		'packager "InkLeaf Project <inkleaf@localhost>"' \
-		'vendor "InkLeaf Project"' \
+		'vendor "Mieszko Kowalsky"' \
 		'licenses { "MIT" }' \
-		'copyrights { "2026 InkLeaf Project" }' \
+		'copyrights { "2026 Mieszko Kowalsky" }' \
 		'provides {' \
-		'\tinkleaf = $(PKG_VER)-1' \
-		'\tapp:InkLeaf = $(PKG_VER)-1' \
+		'inkleaf = $(PKG_VER)-1' \
+		'app:InkLeaf = $(PKG_VER)-1' \
 		'}' \
 		'requires {' \
-		'\thaiku' \
-		'\tlib:libzip' \
-		'\tlib:libxml2' \
+		'haiku' \
+		'lib:libzip' \
+		'lib:libxml2' \
 		'}' > $(PKG_STAGE)/.PackageInfo
 	package create -C $(PKG_STAGE) $(PKG_FILE)
 	rm -rf $(PKG_STAGE)
