@@ -94,20 +94,39 @@ Tr(const char* pl, const char* en)
 			std::ifstream in(catPath.String());
 			app_info ai;
 			if (!in && be_app != NULL && be_app->GetAppInfo(&ai) == B_OK) {
-				BPath appDir(&ai.ref);
-				appDir.GetParent(&appDir);
-				appDir.GetParent(&appDir);
-				appDir.Append(catPath.String());
-				in.open(appDir.Path());
+				BPath d1(&ai.ref);
+				d1.GetParent(&d1);
+				BPath p1(d1);
+				p1.Append(catPath.String());
+				in.open(p1.Path());
+				if (!in) {
+					d1.GetParent(&d1);
+					d1.Append(catPath.String());
+					in.open(d1.Path());
+				}
 			}
+			auto unesc = [](const std::string& s) {
+				std::string r;
+				for (size_t i = 0; i < s.size(); ++i) {
+					if (s[i] == '\\' && i + 1 < s.size() && s[i + 1] == 'n') {
+						r.push_back('\n'); ++i;
+					} else if (s[i] != '\r') {
+						r.push_back(s[i]);
+					}
+				}
+				return r;
+			};
 			std::string ln;
 			bool first = true;
 			while (std::getline(in, ln)) {
 				if (first) { first = false; continue; }
-				size_t t1 = ln.find('\t'), t2 = ln.find('\t', t1 + 1);
+				size_t t1 = ln.find('\t');
+				if (t1 == std::string::npos) continue;
+				size_t t2 = ln.find('\t', t1 + 1);
+				if (t2 == std::string::npos) continue;
 				size_t t3 = ln.find('\t', t2 + 1);
-				if (t1 != std::string::npos && t3 != std::string::npos)
-					table[ln.substr(0, t1)] = ln.substr(t3 + 1);
+				if (t3 != std::string::npos)
+					table[unesc(ln.substr(0, t1))] = unesc(ln.substr(t3 + 1));
 			}
 		}
 	}

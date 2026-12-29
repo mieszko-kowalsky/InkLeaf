@@ -1,6 +1,7 @@
 #include "SettingsWindow.h"
 #include "AppLocale.h"
 
+#include <Alert.h>
 #include <Button.h>
 #include <LayoutBuilder.h>
 #include <MenuItem.h>
@@ -55,6 +56,7 @@ SettingsWindow::SettingsWindow(BMessenger target, int32 theme, int32 family,
 	};
 	int32 lgIdx = 0;
 	BString curLang(uiLang != NULL ? uiLang : "");
+	fLastLang = curLang;
 	for (int32 i = 0; i < 10; ++i) {
 		if (curLang == kLangCodes[i]) { lgIdx = i; break; }
 	}
@@ -116,8 +118,20 @@ SettingsWindow::_SendCurrent()
 		"", "en", "pl", "de", "fr", "it", "ro", "el", "es", "pt"
 	};
 	int32 lg = fLangField->Menu()->IndexOf(fLangField->Menu()->FindMarked());
-	msg.AddString("uiLang", (lg >= 0 && lg < 10) ? kCodes[lg] : "");
+	BString picked((lg >= 0 && lg < 10) ? kCodes[lg] : "");
+	msg.AddString("uiLang", picked.String());
 	fTarget.SendMessage(&msg);
+	if (picked != fLastLang) {
+		fLastLang = picked;
+		Hide();
+		Sync();
+		(new BAlert("InkLeaf",
+			Tr("Uruchom ponownie InkLeaf, aby zastosować język.",
+				"Restart InkLeaf to apply the selected language."),
+			"OK"))->Go();
+		Show();
+		Activate(true);
+	}
 }
 
 void

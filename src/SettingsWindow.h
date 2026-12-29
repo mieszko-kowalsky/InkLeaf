@@ -25,6 +25,7 @@ private:
 	BMenuField* fLeadField;
 	BMenuField* fMarginField;
 	BMenuField* fLangField;
+	BString fLastLang;
 	BCheckBox* fSpreadBox;
 	BCheckBox* fAutoOpenBox;
 };
