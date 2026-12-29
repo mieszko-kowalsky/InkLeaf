@@ -470,11 +470,13 @@ PageView::KeyDown(const char* bytes, int32 numBytes)
 {
 	if (numBytes == 1) {
 		if (bytes[0] == B_RIGHT_ARROW || bytes[0] == B_PAGE_DOWN || bytes[0] == ' ') {
-			NextPage();
+			if (!NextPage() && Window() != NULL)
+				Window()->PostMessage('next');
 			return;
 		}
 		if (bytes[0] == B_LEFT_ARROW || bytes[0] == B_PAGE_UP) {
-			PreviousPage();
+			if (!PreviousPage() && Window() != NULL)
+				Window()->PostMessage('prev');
 			return;
 		}
 	}
