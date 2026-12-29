@@ -239,12 +239,14 @@ PageView::_Paginate()
 	fLastWidth = Bounds().Width();
 	fLastHeight = Bounds().Height();
 	BString anchorLine;
+	size_t anchorIdx = 0;
 	for (size_t i = 0; i < fLines.size(); ++i) {
 		if (fLinePage[i] != fCurrentPage)
 			continue;
+		anchorIdx = i;
 		BString candidate = StripStyleBytes(fLines[i]);
 		candidate.Trim();
-		if (candidate.Length() >= 6 && !candidate.StartsWith("DRAW:")
+		if (candidate.Length() >= 10 && !candidate.StartsWith("DRAW:")
 			&& !candidate.StartsWith("TBLROW:")) {
 			anchorLine = candidate;
 			break;
@@ -350,13 +352,19 @@ PageView::_Paginate()
 	fTotalPages = fLines.empty() ? 1 : (fLinePage.back() + 1);
 	if (anchorLine.Length() > 0) {
 		BString prefix;
-		anchorLine.CopyCharsInto(prefix, 0, 14);
+		anchorLine.CopyCharsInto(prefix, 0, 28);
+		size_t bestDist = static_cast<size_t>(-1);
+		int32 bestPage = fCurrentPage;
 		for (size_t i = 0; i < fLines.size(); ++i) {
 			if (StripStyleBytes(fLines[i]).FindFirst(prefix) != B_ERROR) {
-				fCurrentPage = fLinePage[i];
-				break;
+				size_t dist = i > anchorIdx ? (i - anchorIdx) : (anchorIdx - i);
+				if (dist < bestDist) {
+					bestDist = dist;
+					bestPage = fLinePage[i];
+				}
 			}
 		}
+		fCurrentPage = bestPage;
 	}
 	if (fCurrentPage >= fTotalPages)
 		fCurrentPage = fTotalPages - 1;

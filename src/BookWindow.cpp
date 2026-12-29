@@ -638,8 +638,10 @@ BookWindow::_UpdatePageBar()
 		BPoint mousePos;
 		uint32 buttons = 0;
 		fPageSlider->GetMouse(&mousePos, &buttons, false);
-		if (buttons == 0 && fPageSlider->Value() != slotCur)
+		if (buttons == 0 && fPageSlider->Value() != slotCur) {
 			fPageSlider->SetValue(slotCur);
+			fPageSlider->Invalidate();
+		}
 		fPageSlider->SetEnabled(slots > 1);
 	}
 }
