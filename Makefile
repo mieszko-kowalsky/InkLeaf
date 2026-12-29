@@ -37,7 +37,7 @@ package: default
 	mkdir -p $(PKG_STAGE)/apps/locales
 	cp locales/*.catkeys $(PKG_STAGE)/apps/locales/
 	mkdir -p $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf
-	for lang in $(LOCALES); do if [ -f locales/$$lang.catkeys ]; then linkcatkeys -o $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf/$$lang.catalog -l $$lang -s application/x-vnd.InkLeaf locales/$$lang.catkeys || true; fi; done
+	for lang in $(LOCALES); do if [ -f locales/$$lang.catkeys ]; then linkcatkeys -o $(PKG_STAGE)/data/locale/catalogs/x-vnd.InkLeaf/$$lang.catalog -l $$lang -s application/x-vnd.InkLeaf locales/$$lang.catkeys; fi; done
 	ln -sfn ../../../../apps/InkLeaf $(PKG_STAGE)/data/deskbar/menu/Applications/InkLeaf
 	printf '%s\n' \
 		'name inkleaf' \
