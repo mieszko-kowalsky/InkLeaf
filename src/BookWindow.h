@@ -10,6 +10,7 @@
 #include <String.h>
 #include <StringView.h>
 #include <TextControl.h>
+#include <OS.h>
 #include <Window.h>
 
 #include "BookLoader.h"
@@ -87,6 +88,8 @@ private:
 	BString fUiLang;
 	int32 fCurrentChapter;
 	int32 fPendingPage;
+	int32 fLoadToken;
+	static int32 _LoadThreadEntry(void* data);
 	BookDocument fCurrentBook;
 };
 

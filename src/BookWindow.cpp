@@ -26,6 +26,9 @@
 static const char* kAttrChapter = "InkLeaf:chapter";
 static const char* kAttrPage = "InkLeaf:page";
 static const uint32 kMsgPageChanged = 'pgch';
+static const uint32 kMsgBookLoaded = 'bkld';
+struct BookLoadJob { BMessenger target; BString path; int32 token; };
+struct BookLoadResult { BString path; BString error; BookDocument doc; status_t status; int32 token; };
 
 class TocListView : public BListView {
 public:
@@ -96,7 +99,7 @@ BookWindow::BookWindow()
 	fSplitView(NULL), fMenuBar(NULL), fToolBar(NULL), fRecentMenu(NULL), fTocPane(NULL), fFocusMode(false), fAutoOpenLast(false), fTocView(NULL), fPageView(NULL),
 	fTocButton(NULL), fSpreadButton(NULL), fBookmarkButton(NULL), fPrevButton(NULL),
 	fNextButton(NULL), fPageLabel(NULL), fPageSlider(NULL), fFindBar(NULL), fFindInput(NULL), fOpenPanel(NULL),
-	fCurrentChapter(-1), fPendingPage(0)
+	fCurrentChapter(-1), fPendingPage(0), fLoadToken(0)
 {
 	SetSizeLimits(480.0f, 8192.0f, 320.0f, 8192.0f);
 	_BuildUI();
@@ -392,6 +395,41 @@ BookWindow::MessageReceived(BMessage* message)
 			break;
 		}
 		case 'clsb': _CloseBook(); break;
+		case kMsgBookLoaded:
+		{
+			void* raw = NULL;
+			message->FindPointer("result", &raw);
+			BookLoadResult* res = static_cast<BookLoadResult*>(raw);
+			if (res == NULL) break;
+			if (res->token != fLoadToken) { delete res; break; }
+			if (res->status != B_OK) {
+				(new BAlert("InkLeaf", res->error.String(), "OK",
+					NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go();
+				delete res;
+				break;
+			}
+			fCurrentPath = res->path;
+			fCurrentBook = res->doc;
+			_AddRecent(res->path.String());
+			while (fTocView->CountItems() > 0)
+				delete fTocView->RemoveItem((int32)0);
+			for (const BookChapter& chapter : fCurrentBook.chapters)
+				fTocView->AddItem(new TocItem(chapter.title.String()));
+			BString title("InkLeaf — ");
+			title << fCurrentBook.title;
+			if (!fCurrentBook.author.IsEmpty())
+				title << " (" << fCurrentBook.author << ")";
+			SetTitle(title.String());
+			if (!fCurrentBook.chapters.empty()) {
+				int32 ch = _LoadAttrInt(res->path.String(), kAttrChapter);
+				if (ch < 0 || (size_t)ch >= fCurrentBook.chapters.size()) ch = 0;
+				fPendingPage = _LoadAttrInt(res->path.String(), kAttrPage);
+				fTocView->Select(ch);
+				fPageView->MakeFocus(true);
+			}
+			delete res;
+			break;
+		}
 		case kMsgOpenBook:
 			if (fOpenPanel == NULL) {
 				fOpenPanel = new BFilePanel(B_OPEN_PANEL,
@@ -561,36 +599,29 @@ BookWindow::MessageReceived(BMessage* message)
 	}
 }
 
+int32
+BookWindow::_LoadThreadEntry(void* data)
+{
+	BookLoadJob* job = static_cast<BookLoadJob*>(data);
+	BookLoadResult* res = new BookLoadResult();
+	res->path = job->path;
+	res->token = job->token;
+	res->status = BookLoader::Load(job->path.String(), res->doc, res->error);
+	BMessage done(kMsgBookLoaded);
+	done.AddPointer("result", res);
+	if (job->target.SendMessage(&done) != B_OK) delete res;
+	delete job;
+	return B_OK;
+}
+
 void
 BookWindow::OpenPath(const char* path)
 {
-	BString error;
-	BookDocument doc;
-	if (BookLoader::Load(path, doc, error) != B_OK) {
-		(new BAlert("InkLeaf", error.String(), "OK",
-			NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go();
-		return;
-	}
-	fCurrentPath = path;
-	fCurrentBook = doc;
-	_AddRecent(path);
-	while (fTocView->CountItems() > 0)
-		delete fTocView->RemoveItem((int32)0);
-	for (const BookChapter& chapter : fCurrentBook.chapters)
-		fTocView->AddItem(new TocItem(chapter.title.String()));
-	BString title("InkLeaf — ");
-	title << fCurrentBook.title;
-	if (!fCurrentBook.author.IsEmpty())
-		title << " (" << fCurrentBook.author << ")";
-	SetTitle(title.String());
-	if (!fCurrentBook.chapters.empty()) {
-		int32 ch = _LoadAttrInt(path, kAttrChapter);
-		if (ch < 0 || (size_t)ch >= fCurrentBook.chapters.size())
-			ch = 0;
-		fPendingPage = _LoadAttrInt(path, kAttrPage);
-		fTocView->Select(ch);
-		fPageView->MakeFocus(true);
-	}
+	BookLoadJob* job = new BookLoadJob{BMessenger(this), BString(path), ++fLoadToken};
+	SetTitle("InkLeaf — …");
+	thread_id tid = spawn_thread(_LoadThreadEntry, "inkleaf_bookload", B_NORMAL_PRIORITY, job);
+	if (tid >= 0) resume_thread(tid);
+	else _LoadThreadEntry(job);
 }
 
 void
