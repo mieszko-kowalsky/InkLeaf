@@ -1,11 +1,11 @@
 SUMMARY="Lightweight native e-book reader for Haiku"
 DESCRIPTION="InkLeaf is a fast, native C++ e-book reader supporting EPUB, MOBI, AZW3/KF8, FB2, TXT and Markdown with two-page spread view, BFS reading progress and bookmarks, cover library cache, and multi-language UI."
-HOMEPAGE="https://github.com"
+HOMEPAGE="https://github.com/mieszko-kowalsky/InkLeaf"
 COPYRIGHT="2026 Mieszko Kowalsky"
 LICENSE="MIT"
 REVISION="1"
 SOURCE_URI="$HOMEPAGE/archive/refs/tags/v$portVersion.tar.gz"
-CHECKSUM_SHA256="REPLACE_WITH_RELEASE_TARBALL_SHA256"
+CHECKSUM_SHA256="bbca0e22091c14b24f538c1217bd2692954d18be8d6115f855161303359e1e04"
 SOURCE_DIR="InkLeaf-$portVersion"
 
 ARCHITECTURES="all !x86_gcc2"
