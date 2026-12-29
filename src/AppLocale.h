@@ -7,7 +7,9 @@
 #include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <Message.h>
+#include <Application.h>
 #include <Path.h>
+#include <Roster.h>
 #include <String.h>
 #include <cstdlib>
 #include <cstring>
@@ -87,9 +89,17 @@ Tr(const char* pl, const char* en)
 		loaded = true;
 		forced = ConfiguredUiLang();
 		if (!forced.IsEmpty() && forced != "en") {
-			BString rel;
-			rel.SetToFormat("locales/%s.catkeys", forced.String());
-			std::ifstream in(rel.String());
+			BString catPath;
+			catPath.SetToFormat("locales/%s.catkeys", forced.String());
+			std::ifstream in(catPath.String());
+			app_info ai;
+			if (!in && be_app != NULL && be_app->GetAppInfo(&ai) == B_OK) {
+				BPath appDir(&ai.ref);
+				appDir.GetParent(&appDir);
+				appDir.GetParent(&appDir);
+				appDir.Append(catPath.String());
+				in.open(appDir.Path());
+			}
 			std::string ln;
 			bool first = true;
 			while (std::getline(in, ln)) {

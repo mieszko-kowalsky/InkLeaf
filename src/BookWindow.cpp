@@ -456,7 +456,15 @@ BookWindow::MessageReceived(BMessage* message)
 			fPageView->SetFontSize(sz);
 			fPageView->SetTypography(fam, ld, mg);
 			message->FindBool("autoOpenLast", &fAutoOpenLast);
-			message->FindString("uiLang", &fUiLang);
+			BString nextLang = fUiLang;
+			message->FindString("uiLang", &nextLang);
+			if (nextLang != fUiLang) {
+				fUiLang = nextLang;
+				(new BAlert("InkLeaf",
+					Tr("Uruchom ponownie InkLeaf, aby zastosować język.",
+						"Restart InkLeaf to apply the selected language."),
+					"OK"))->Go();
+			}
 			if (message->FindBool("spread", &spr) == B_OK) {
 				fPageView->SetSpreadEnabled(spr);
 				fSpreadButton->SetActive(spr);
