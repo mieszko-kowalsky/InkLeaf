@@ -51,6 +51,7 @@ public:
 	BString PageSnippet(int32 page, int32 maxChars = 46) const;
 	void SetHighlight(const char* needle);
 	void SetShowExitCorner(bool show);
+	void SetFocusLocked(bool locked);
 	void SetBookmarked(bool leftPage, bool rightPage = false);
 	float FontSize() const { return fFontSize; }
 	PaperTheme Theme() const { return fTheme; }
@@ -84,6 +85,7 @@ private:
 	float fMarginX;
 	bool fSpreadEnabled;
 	bool fShowExitCorner;
+	bool fFocusLocked;
 	bool fBookmarkedLeft;
 	bool fBookmarkedRight;
 	PaperTheme fTheme;

@@ -142,6 +142,7 @@ PageView::PageView(const char* name)
 	fMarginX(38.0f),
 	fSpreadEnabled(true),
 	fShowExitCorner(false),
+	fFocusLocked(false),
 	fBookmarkedLeft(false),
 	fBookmarkedRight(false),
 	fTheme(PaperTheme::kCream),
@@ -190,8 +191,8 @@ void
 PageView::FrameResized(float newWidth, float newHeight)
 {
 	BView::FrameResized(newWidth, newHeight);
-	if (std::fabs(newWidth - fLastWidth) > 2.0f
-		|| std::fabs(newHeight - fLastHeight) > 2.0f) {
+	if (!fFocusLocked && (std::fabs(newWidth - fLastWidth) > 2.0f
+		|| std::fabs(newHeight - fLastHeight) > 2.0f)) {
 		_Paginate();
 		Invalidate();
 		_NotifyPageChanged();
@@ -889,4 +890,11 @@ PageView::_SyncAnchorFromPage()
 		}
 	}
 	fAnchorOffset = 0;
+}
+
+void
+PageView::SetFocusLocked(bool locked)
+{
+	fFocusLocked = locked;
+	Invalidate();
 }

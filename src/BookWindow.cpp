@@ -941,6 +941,7 @@ BookWindow::_ToggleFocusMode()
 {
 	fFocusMode = !fFocusMode;
 	fPageView->SetShowExitCorner(fFocusMode);
+	if (fFocusMode) fPageView->SetFocusLocked(true);
 	if (fFocusMode) {
 		fSavedWindowFrame = Frame();
 		if (!fMenuBar->IsHidden()) fMenuBar->Hide();
@@ -961,6 +962,7 @@ BookWindow::_ToggleFocusMode()
 		if (fToolBar->IsHidden()) fToolBar->Show();
 		if (fTocButton->Value() == B_CONTROL_OFF && fTocPane->IsHidden()) fTocPane->Show();
 	}
+	if (!fFocusMode) fPageView->SetFocusLocked(false);
 	Activate(true);
 	fPageView->MakeFocus(true);
 }
