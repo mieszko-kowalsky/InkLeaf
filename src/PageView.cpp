@@ -306,15 +306,16 @@ PageView::_Paginate()
 			BString current;
 			int32 pos = 0;
 			while (pos < para.Length()) {
+				int32 wordStart = paraBase + pos;
 				int32 sp = para.FindFirst(' ', pos);
 				BString word;
 				int32 len = (sp == B_ERROR ? para.Length() : sp) - pos;
 				para.CopyInto(word, pos, len);
-				if (current.Length() == 0)
-					curOffset = paraBase + pos;
 				pos = (sp == B_ERROR) ? para.Length() : sp + 1;
 				if (word.Length() == 0)
 					continue;
+				if (current.Length() == 0)
+					curOffset = wordStart;
 				BString cand = current;
 				if (cand.Length() > 0)
 					cand << " ";
@@ -326,9 +327,11 @@ PageView::_Paginate()
 					if (SplitUtf8Word(fBodyFont, word, maxW - used, head, tail)) {
 						current << " " << head;
 						pushLine(current, false);
+						curOffset = wordStart + (word.Length() - tail.Length());
 						current = tail;
 					} else {
 						pushLine(current, false);
+						curOffset = wordStart;
 						current = word;
 					}
 				} else {
