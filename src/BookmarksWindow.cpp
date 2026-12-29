@@ -42,16 +42,13 @@ BookmarksWindow::BookmarksWindow(BMessenger target, const char* bookPath,
 		.Add(scroll, 1.0f)
 		.Add(noteScroll, 0.35f)
 		.AddGroup(B_HORIZONTAL, 6)
-			.AddGlue()
-			.Add(new BButton("saveNoteBtn", Tr("Zapisz", "Save"),
-				new BMessage(kMsgBmkSave)))
-		.End()
-		.AddGroup(B_HORIZONTAL, 6)
 			.Add(new BButton("delBtn", Tr("Usuń", "Delete"),
 				new BMessage(kMsgBmkDel)))
 			.Add(new BButton("expBtn", Tr("Eksportuj .md…", "Export .md…"),
 				new BMessage(kMsgBmkExp)))
 			.AddGlue()
+			.Add(new BButton("saveNoteBtn", Tr("Zapisz", "Save"),
+				new BMessage(kMsgBmkSave)))
 			.Add(new BButton("goBtn", Tr("Przejdź", "Go to"),
 				new BMessage(kMsgBmkJump)))
 		.End();
